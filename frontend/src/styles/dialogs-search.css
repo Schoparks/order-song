@@ -281,19 +281,46 @@ input[type="range"] {
   box-shadow: none;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0;
+.songSearchField { position: relative; z-index: 1; display: grid; min-width: 0; }
+.songSearchForm { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-bottom: 12px; }
+.songSearchSubmit {
+  min-height: 44px; min-width: 48px; padding-inline: 8px; border: 0; border-radius: 10px;
+  color: var(--accent); background: transparent; font-size: 15px; font-weight: 600;
 }
-
-.chips button {
-  border: 1px solid rgba(255, 255, 255, 0.62);
-  border-radius: 999px;
-  padding: 7px 11px;
-  color: var(--muted);
-  background: rgba(255, 255, 255, 0.38);
+.songSearchSubmit:hover:enabled { background: rgb(24 122 130 / 9%); }
+.songHistoryCard {
+  position: absolute; inset-block-start: calc(100% + 4px); inset-inline: 0;
+  display: flex; flex-direction: column;
+  max-height: min(20rem, 48dvh, calc(var(--app-height) - 9rem));
+  padding: 10px; border: 1px solid var(--hairline-dark);
+  border-radius: 18px; background: var(--surface-float); color: var(--text);
+  box-shadow: 0 8px 24px rgb(28 63 69 / 15%);
+}
+.songHistoryHeading {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 0 5px 6px; color: var(--muted); font-size: 12px; font-weight: 600;
+}
+.songHistoryClear {
+  border: 0; padding: 4px 6px; background: transparent; color: var(--accent);
+  font: inherit; font-weight: 500;
+}
+.songHistoryClear:is(:hover, :focus-visible) { text-decoration: underline; }
+.songHistoryCard ul {
+  display: flex; flex-wrap: wrap; align-content: start; gap: 5px 6px;
+  min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none;
+}
+.songHistoryCard li {
+  flex: none; max-width: 100%; padding: 5px 10px; border-radius: 7px;
+  background: rgb(40 93 96 / 6%); font-size: 14px; line-height: 20px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+}
+.songHistoryCard li[aria-selected="true"] { background: rgb(24 122 130 / 18%); }
+@media (hover: hover) {
+  .songHistoryCard li:hover { background: rgb(24 122 130 / 12%); }
+}
+@media (pointer: coarse), (max-width: 620px) {
+  .songHistoryClear { min-width: 44px; min-height: 44px; }
+  .songHistoryCard li { min-width: 44px; min-height: 44px; padding-block: 12px; text-align: center; }
 }
 
 .searchResults .scrollArea {

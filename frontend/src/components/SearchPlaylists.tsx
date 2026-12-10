@@ -51,10 +51,35 @@ export function SearchOverlay({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [historyVisible, setHistoryVisible] = useState(false);
+  const [activeHistory, setActiveHistory] = useState(-1);
+  const historyOpen = historyVisible && history.length > 0;
   const historyScopeRef = useRef<HTMLDivElement | null>(null);
   const searchRequestRef = useRef<{ id: number; controller: AbortController } | null>(null);
 
   useEffect(() => () => searchRequestRef.current?.controller.abort(), []);
+
+  function closeHistory() {
+    setHistoryVisible(false);
+    setActiveHistory(-1);
+  }
+
+  function clearHistory() {
+    localStorage.removeItem("searchHistory");
+    setHistory([]);
+    searchInputRef.current?.focus();
+    closeHistory();
+  }
+
+  function selectHistory(item: string) {
+    setQuery(item);
+    void run(item);
+  }
+
+  useEffect(() => {
+    if (historyOpen && activeHistory >= 0) {
+      document.getElementById(`song-history-${activeHistory}`)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeHistory, historyOpen]);
 
   async function run(nextQuery = query, nextSource = source, writeHistory = true) {
     const q = nextQuery.trim();
@@ -62,7 +87,7 @@ export function SearchOverlay({
     setSubmittedQuery(q);
     setBusy(true);
     setError("");
-    setHistoryVisible(false);
+    closeHistory();
     if (writeHistory) {
       const nextHistory = [q, ...history.filter((item) => item !== q)].slice(0, historyLimit);
       setHistory(nextHistory);
@@ -90,40 +115,59 @@ export function SearchOverlay({
   }
 
   return (
-    <GlassDialog open closeOnOutsidePress={false} onDismissAttempt={({ reason }) => { if (reason === "outside-press") setHistoryVisible(false); }} onOpenChange={(open) => { if (!open) onClose(); }}>
+    <GlassDialog open closeOnOutsidePress={false} dismissible={!historyOpen} onDismissAttempt={closeHistory} onOpenChange={(open) => { if (!open) onClose(); }}>
       <GlassDialogContent id="search-overlay" className="searchSheet" initialFocus={() => searchInputRef.current}
         onPointerDownCapture={(event) => {
-          if (historyVisible && !historyScopeRef.current?.contains(event.target as Node)) setHistoryVisible(false);
+          if (historyOpen && !historyScopeRef.current?.contains(event.target as Node)) closeHistory();
         }}>
         <div className="searchSticky">
           <div className="sheetHeader">
             <GlassDialogTitle>搜索</GlassDialogTitle>
             <GlassButton className="iconButton" aria-label="关闭搜索" onClick={onClose}><X /></GlassButton>
           </div>
-          <div ref={historyScopeRef}>
-            <label className="fieldLabel searchFieldLabel" htmlFor="song-search-input">搜索歌曲</label>
-            <div className="searchInputWrap">
-              <Search />
-              <GlassInput clearable={false} className="w-full songField"
-                ref={searchInputRef}
-                id="song-search-input"
-                value={query}
-                onValueChange={setQuery}
-                onFocus={() => setHistoryVisible(true)}
-                onClick={() => setHistoryVisible(true)}
-                onKeyDown={(e) => e.key === "Enter" && run()}
+          <form className="songSearchForm" role="search" onSubmit={(event) => { event.preventDefault(); void run(); }}>
+            <div className="songSearchField" ref={historyScopeRef}
+              onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) closeHistory(); }}>
+              <GlassInput clearable={false} start={<Search aria-hidden="true" />} className="songField w-full"
+                ref={searchInputRef} id="song-search-input" value={query} aria-label="搜索歌曲"
+                role="combobox" aria-expanded={historyOpen} aria-controls={historyOpen ? "song-search-history" : undefined}
+                aria-activedescendant={historyOpen && activeHistory >= 0 ? `song-history-${activeHistory}` : undefined}
+                autoComplete="off" enterKeyHint="search"
+                onValueChange={(value) => { setQuery(value); closeHistory(); }}
+                onFocus={() => setHistoryVisible(true)} onClick={() => setHistoryVisible(true)}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+                  if ((event.key === "ArrowDown" || event.key === "ArrowUp") && history.length) {
+                    event.preventDefault();
+                    setHistoryVisible(true);
+                    setActiveHistory((index) => event.key === "ArrowDown" ? Math.min(index + 1, history.length - 1)
+                      : index < 0 ? history.length - 1 : Math.max(0, index - 1));
+                  } else if (event.key === "Enter" && historyOpen && activeHistory >= 0) {
+                    event.preventDefault();
+                    selectHistory(history[activeHistory]);
+                  }
+                }}
                 placeholder="歌曲、歌手、BV 号或 B 站标题"
               />
-              <GlassButton material="tinted" className="primaryButton bg-[#007AFF] text-white" onClick={() => run()} disabled={busy}>{busy ? "搜索中" : "搜索"}</GlassButton>
+              {historyOpen && (
+                <div className="songHistoryCard" onMouseDown={(event) => event.preventDefault()}>
+                  <div className="songHistoryHeading">
+                    <span id="song-history-heading">最近搜索</span>
+                    <button type="button" className="songHistoryClear" aria-label="清空搜索记录" onClick={clearHistory}>清空</button>
+                  </div>
+                  <ul role="listbox" id="song-search-history" aria-labelledby="song-history-heading">
+                    {history.map((item, index) => (
+                      <li key={item} id={`song-history-${index}`} role="option" aria-selected={index === activeHistory}
+                        onClick={() => selectHistory(item)}>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
-            {historyVisible && !!history.length && (
-              <GlassCard tint={0.45} className="chips">
-                {history.map((item) => (
-                  <GlassButton key={item} onClick={() => { setQuery(item); setHistoryVisible(false); run(item); }}>{item}</GlassButton>
-                ))}
-              </GlassCard>
-            )}
-          </div>
+            <button className="songSearchSubmit" type="submit" disabled={busy || !query.trim()}>{busy ? "搜索中" : "搜索"}</button>
+          </form>
           {error && <p className="actionError" role="alert">{error}</p>}
           <SegmentedTabs className="sourceFilters" label="搜索来源" value={source}
             items={[{ value: "all", label: "全部" }, { value: "bilibili", label: "B站" }, { value: "netease", label: "网易云" }, ...(qqMusicEnabled ? [{ value: "qq", label: "QQ音乐" }] : [])]}
