@@ -86,37 +86,17 @@
 }
 
 .editableTitle {
-  position: relative;
-  justify-self: center;
-  max-width: min(520px, 100%);
-  padding: 0 52px;
-  min-width: 0;
-  text-align: center;
+  display: flex; align-items: center; justify-self: center;
+  min-width: 0; max-width: 100%;
 }
-
+.editableTitle h3 { min-width: 0; overflow-wrap: anywhere; }
 .titleEditButton {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  transform: translateY(-50%);
-  box-shadow: none;
-  background: transparent;
-  transition: background 120ms ease;
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px;
+  padding: 0; border: 0; border-radius: 10px;
+  color: var(--muted); background: transparent;
 }
-
-.titleEditButton:hover {
-  transform: translateY(-50%);
-  background: rgba(255, 255, 255, 0.42);
-}
-
-.titleEditButton svg {
-  width: 14px;
-  height: 14px;
-}
+.titleEditButton:is(:hover, :focus-visible) { color: var(--accent); }
+.titleEditButton svg { width: 14px; height: 14px; stroke-width: 1.6; }
 
 .sectionToolbar h3,
 .sheetHeader h2,

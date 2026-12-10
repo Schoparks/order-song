@@ -316,8 +316,7 @@
   color: var(--accent);
 }
 
-.songInfo,
-.playlistOpenButton {
+.songInfo {
   min-width: 0;
   display: grid;
   gap: 4px;
@@ -341,27 +340,41 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.playlistOpenButton {
+.playlistEntry {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-width: 0;
   min-height: 48px;
-  border: 0;
-  padding: 4px 8px;
-  color: inherit;
-  text-align: left;
-  background: transparent;
-  box-shadow: none;
+  padding-inline: 8px;
+  gap: 2px;
 }
+
+.playlistEntryTitle { display: flex; align-items: center; gap: 5px; }
+.playlistEntryTitle h4 { margin: 0; color: var(--text); font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+.playlistEntryOpen {
+  display: inline-flex; flex: none; padding: 0; border: 0;
+  background: transparent; color: var(--muted);
+}
+.playlistEntryOpen svg { width: 14px; height: 14px; }
+.playlistEntryOpen::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.playlistEntryOpen:focus-visible { outline: none; }
+.playlistEntryOpen:focus-visible::after { outline: 2px solid var(--accent); }
+.playlistEntry:hover h4 { text-decoration: underline; text-underline-offset: 3px; }
 
 .playlistRowActions {
   display: grid;
-  grid-template-columns: auto 42px;
+  grid-template-columns: auto 44px;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   justify-content: end;
 }
 
 .playlistDeleteButton {
-  justify-self: end;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 12px; background: transparent; color: var(--danger);
 }
+.playlistDeleteButton:hover { background: rgb(189 52 80 / 8%); }
 
 .playlistList {
   display: grid;

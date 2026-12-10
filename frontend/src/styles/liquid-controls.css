@@ -137,7 +137,7 @@ button[data-glass-host]:hover { transform: none; }
 .roomTileCover { background: linear-gradient(125deg, #a1d1ca, #d9dfaf); }
 .roomTileCover > svg { color: #406e6d; }
 .roomTileCover .roomPlaybackState { position: absolute; }
-.playlistOpenButton[data-glass-host], .miniPlayerMain[data-glass-host] { height: auto; min-width: 0; white-space: normal; justify-content: flex-start; }
+.miniPlayerMain[data-glass-host] { height: auto; min-width: 0; white-space: normal; justify-content: flex-start; }
 .npAmbient.fallback {
   inset: 0; width: 100%; height: 100%; opacity: 1; filter: none;
   background: linear-gradient(110deg, rgb(127 194 183 / 48%), rgb(208 221 169 / 38%) 48%, rgb(160 188 211 / 30%));

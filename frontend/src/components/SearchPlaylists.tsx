@@ -2,7 +2,7 @@ import { GlassDialog, GlassDialogContent, GlassDialogTitle } from "./liquid-glas
 import { GlassButton, GlassCard, GlassInput } from "./glass";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, CloudDownload, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CloudDownload, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { api } from "../lib/api";
 import { formatTime } from "../lib/time";
 import { useDialogViewportLock } from "../hooks/useStableViewportHeight";
@@ -355,10 +355,10 @@ export function PlaylistsView({
       <div className="playlistDetail">
         <div className="sectionToolbar">
           <GlassButton className="iconTextButton" onClick={() => setSelected(null)}><ChevronLeft />返回</GlassButton>
-          <h3 className="editableTitle">
-            {selected.name}
-            <GlassButton
-              className="iconButton titleEditButton"
+          <div className="editableTitle">
+            <h3>{selected.name}</h3>
+            <button type="button"
+              className="titleEditButton"
               title="重命名歌单"
               aria-label="重命名歌单"
               onClick={() => {
@@ -367,9 +367,9 @@ export function PlaylistsView({
                 setRenameOpen(true);
               }}
             >
-              <Pencil />
-            </GlassButton>
-          </h3>
+              <Pencil aria-hidden="true" />
+            </button>
+          </div>
           <GlassButton
             className="glassButton"
             disabled={selectedItemCount < 1}
@@ -424,10 +424,15 @@ export function PlaylistsView({
       {!playlists.length && <EmptyState title="暂无歌单" meta="搜索后可将歌曲加入歌单。" />}
       {playlists.map((playlist) => (
         <GlassCard tint={0.45} role="article" key={playlist.id} className="playlistRow">
-          <GlassButton className="playlistOpenButton" aria-label={`打开歌单 ${playlist.name}`} onClick={() => setSelected(playlist)}>
-            <strong>{playlist.name}</strong>
+          <div className="playlistEntry">
+            <div className="playlistEntryTitle">
+              <h4>{playlist.name}</h4>
+              <button type="button" className="playlistEntryOpen" aria-label={`打开歌单 ${playlist.name}`} onClick={() => setSelected(playlist)}>
+                <ChevronRight aria-hidden="true" />
+              </button>
+            </div>
             <span>{playlist.item_count || 0} 首歌曲</span>
-          </GlassButton>
+          </div>
           <div className="rowActions playlistRowActions">
             <GlassButton
               className="smallButton"
@@ -438,15 +443,15 @@ export function PlaylistsView({
             >
               随机点歌
             </GlassButton>
-            <GlassButton
-              className="iconButton danger playlistDeleteButton"
+            <button type="button"
+              className="playlistDeleteButton"
               aria-label={`删除歌单 ${playlist.name}`}
               onClick={() => {
                 setDeleteTarget(playlist);
               }}
             >
-              <Trash2 />
-            </GlassButton>
+              <Trash2 aria-hidden="true" />
+            </button>
           </div>
         </GlassCard>
       ))}
