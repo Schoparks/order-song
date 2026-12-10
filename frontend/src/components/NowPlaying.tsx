@@ -1,23 +1,19 @@
-import { ChevronDown, Gauge, Music2, Pause, Play, SkipForward, Volume2, VolumeX, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
-import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
-import { createPortal } from "react-dom";
+import { GlassDialog, GlassDialogContent, GlassDialogTitle } from "./liquid-glass/glass-dialog";
+import { GlassButton, Slider, Switch } from "./glass";
+import { Music2, Pause, Play, SkipForward, Volume2, VolumeX, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { GlassPopover, GlassPopoverTrigger, GlassPopoverContent } from "./liquid-glass/glass-popover";
 import { useAudioController } from "../hooks/useAudioController";
 import { createProgressSeekCoordinator, type ProgressSeekCoordinator } from "../hooks/progressSeek";
-import { useAnchoredPopover } from "../hooks/useRoomChrome";
 import { useDialogViewportLock } from "../hooks/useStableViewportHeight";
-import { TrackCover, trackCoverSrc, useModalFocus } from "./common";
+import { TrackCover, trackCoverSrc } from "./common";
 
 type AudioController = ReturnType<typeof useAudioController>;
 const PROGRESS_KEY_CONTROLS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);
 
-function progressRatio(input: HTMLInputElement): number {
-  return Number(input.value) / 1000;
-}
-
 function useProgressSeek(audio: AudioController) {
   const audioRef = useRef(audio);
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const coordinatorRef = useRef<ProgressSeekCoordinator | null>(null);
   audioRef.current = audio;
 
@@ -33,54 +29,39 @@ function useProgressSeek(audio: AudioController) {
     });
     coordinatorRef.current = coordinator;
 
-    const finishFromInput = () => {
-      const input = inputRef.current;
-      coordinator.finish(input ? progressRatio(input) : undefined);
-    };
+    const finish = () => coordinator.finish();
     const cancel = () => coordinator.cancel();
-    window.addEventListener("pointerup", finishFromInput);
+    window.addEventListener("pointerup", finish);
     window.addEventListener("pointercancel", cancel);
-    window.addEventListener("blur", finishFromInput);
+    window.addEventListener("blur", finish);
     return () => {
-      window.removeEventListener("pointerup", finishFromInput);
+      window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", cancel);
-      window.removeEventListener("blur", finishFromInput);
+      window.removeEventListener("blur", finish);
       if (coordinatorRef.current === coordinator) coordinatorRef.current = null;
       coordinator.dispose();
     };
   }, []);
 
-  const begin = (event: ReactPointerEvent<HTMLInputElement>) => {
+  const begin = () => coordinatorRef.current?.begin(audioRef.current.progressRatio);
+  const preview = (value: number) => {
     const coordinator = coordinatorRef.current;
     if (!coordinator) return;
-    coordinator.begin(progressRatio(event.currentTarget));
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      // The window-level release listener remains the fallback.
-    }
-  };
-  const preview = (event: ChangeEvent<HTMLInputElement>) => {
-    const coordinator = coordinatorRef.current;
-    if (!coordinator) return;
-    const ratio = progressRatio(event.currentTarget);
-    const standaloneChange = !coordinator.isSeeking();
-    if (standaloneChange) coordinator.begin(ratio);
+    const ratio = value / 1000;
+    const standalone = !coordinator.isSeeking();
+    if (standalone) coordinator.begin(ratio);
     coordinator.preview(ratio);
-    if (standaloneChange) coordinator.finish();
+    if (standalone) coordinator.finish();
   };
-  const finish = (input: HTMLInputElement) => coordinatorRef.current?.finish(progressRatio(input));
+  const finish = () => coordinatorRef.current?.finish();
   const cancel = () => coordinatorRef.current?.cancel();
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (PROGRESS_KEY_CONTROLS.has(event.key) && !coordinatorRef.current?.isSeeking()) {
-      coordinatorRef.current?.begin(progressRatio(event.currentTarget));
-    }
+  const onKeyDown = (event: ReactKeyboardEvent) => {
+    if (PROGRESS_KEY_CONTROLS.has(event.key) && !coordinatorRef.current?.isSeeking()) begin();
   };
-  const onKeyUp = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (PROGRESS_KEY_CONTROLS.has(event.key)) finish(event.currentTarget);
+  const onKeyUp = (event: ReactKeyboardEvent) => {
+    if (PROGRESS_KEY_CONTROLS.has(event.key)) finish();
   };
-
-  return { inputRef, begin, preview, finish, cancel, onKeyDown, onKeyUp };
+  return { begin, preview, finish, cancel, onKeyDown, onKeyUp };
 }
 
 function Progress({ audio, compact = false }: { audio: AudioController; compact?: boolean }) {
@@ -90,23 +71,11 @@ function Progress({ audio, compact = false }: { audio: AudioController; compact?
   }
   return (
     <div className="npProgress">
-      <input
-        ref={seek.inputRef}
-        type="range"
-        aria-label="播放进度"
-        aria-valuetext={`${audio.currentTimeLabel} / ${audio.durationLabel}`}
-        min={0}
-        max={1000}
-        value={Math.round(audio.progressRatio * 1000)}
-        onPointerDown={seek.begin}
-        onChange={seek.preview}
-        onPointerUp={(event) => seek.finish(event.currentTarget)}
-        onPointerCancel={seek.cancel}
-        onLostPointerCapture={(event) => seek.finish(event.currentTarget)}
-        onBlur={(event) => seek.finish(event.currentTarget)}
-        onKeyDown={seek.onKeyDown}
-        onKeyUp={seek.onKeyUp}
-      />
+      <div onPointerDownCapture={(event) => { if (event.button === 0 && event.isPrimary) seek.begin(); }}
+        onPointerCancel={seek.cancel} onLostPointerCapture={seek.finish} onBlur={seek.finish}
+        onKeyDownCapture={seek.onKeyDown} onKeyUp={seek.onKeyUp}>
+        <Slider label="播放进度" min={0} max={1000} value={Math.round(audio.progressRatio * 1000)} onChange={seek.preview} />
+      </div>
       <span>{audio.currentTimeLabel} / {audio.durationLabel}</span>
     </div>
   );
@@ -129,13 +98,15 @@ function TrackIdentity({ audio, large = false }: { audio: AudioController; large
 function Transport({ audio }: { audio: AudioController }) {
   return (
     <div className="npTransport">
-      <button className="transportButton primaryTransport" aria-label={audio.playback?.is_playing ? "暂停" : "播放"} onClick={audio.playPause}>
+      <GlassButton material="tinted" className="transportButton bg-[#007AFF] text-white" aria-label={audio.playback?.is_playing ? "暂停" : "播放"} onClick={audio.playPause}>
         {audio.playback?.is_playing ? <Pause /> : <Play />}
-      </button>
-      <button className="transportButton" aria-label="下一首" onClick={audio.next}><SkipForward /></button>
+      </GlassButton>
+      <GlassButton className="transportButton" aria-label="下一首" onClick={audio.next}><SkipForward /></GlassButton>
     </div>
   );
 }
+
+const soundAccent = "#187a82";
 
 function SoundControls({ audio }: { audio: AudioController }) {
   const normalizerTitle = audio.normalizerEnabled
@@ -148,15 +119,21 @@ function SoundControls({ audio }: { audio: AudioController }) {
           : "服务端响度均衡不可用"
     : "音量均衡";
   return (
-    <div className="npSound">
-      <button className="iconButton" aria-label={audio.volume > 0 ? "静音" : "恢复音量"} onClick={audio.toggleMute}>
-        {audio.volume > 0 ? <Volume2 /> : <VolumeX />}
-      </button>
-      <input type="range" aria-label="音量" min={0} max={100} value={audio.volume} disabled={!audio.playEnabled} onChange={(event) => audio.setVolume(Number(event.target.value))} />
-      <label className={`checkPill normalizerPill ${audio.normalizerEnabled ? audio.normalizerState : "off"}`} title={normalizerTitle}>
-        <input type="checkbox" checked={audio.normalizerEnabled} onChange={(event) => audio.setNormalizerEnabled(event.target.checked)} />
-        <Gauge />均衡
-      </label>
+    <div className="soundSettings">
+      <Switch size="sm" color={soundAccent} labelSide="left" label="本机播放" description="关闭后仍可点歌和控制房间"
+        checked={audio.playEnabled} onChange={audio.setPlayEnabled} />
+      <div className="soundVolume">
+        <span className="soundVolumeLabel">音量</span>
+        <GlassButton size="sm" className="soundMute" aria-label={audio.volume > 0 ? "静音" : "恢复音量"}
+          disabled={!audio.playEnabled} onClick={audio.toggleMute}>
+          {audio.volume > 0 ? <Volume2 /> : <VolumeX />}
+        </GlassButton>
+        <Slider label="音量" color={soundAccent} min={0} max={100} value={audio.volume} disabled={!audio.playEnabled} onChange={audio.setVolume} />
+        <span className="soundVolumeValue">{audio.volume}%</span>
+      </div>
+      <Switch size="sm" color={soundAccent} labelSide="left" label="音量均衡"
+        description={audio.normalizerEnabled ? normalizerTitle : undefined}
+        checked={audio.normalizerEnabled} onChange={audio.setNormalizerEnabled} />
     </div>
   );
 }
@@ -175,48 +152,19 @@ function Ambient({ audio }: { audio: AudioController }) {
 }
 
 export function NowPlayingDock({ audio }: { audio: AudioController }) {
-  const [soundOpen, setSoundOpen] = useState(false);
-  const soundAreaRef = useRef<HTMLDivElement | null>(null);
-  const soundToggleRef = useRef<HTMLButtonElement | null>(null);
-  const soundPopoverRef = useRef<HTMLDivElement | null>(null);
-  const soundPopoverPosition = useAnchoredPopover(soundOpen, soundToggleRef, "above", 14);
-  useEffect(() => {
-    if (!soundOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (
-        event.target instanceof Node
-        && !soundAreaRef.current?.contains(event.target)
-        && !soundPopoverRef.current?.contains(event.target)
-      ) setSoundOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSoundOpen(false);
-        soundToggleRef.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [soundOpen]);
   return (
     <footer className="nowPlayingDock glassPanel">
       <Ambient audio={audio} />
       <TrackIdentity audio={audio} />
       <div className="npCenter"><Progress audio={audio} /></div>
-      <div className="npRight" ref={soundAreaRef}>
+      <div className="npRight">
         <Transport audio={audio} />
-        <button ref={soundToggleRef} className={`iconButton soundToggle ${soundOpen ? "active" : ""}`} aria-label="本机声音设置" aria-haspopup="dialog" aria-controls="desktop-sound-popover" aria-expanded={soundOpen} onClick={() => setSoundOpen((value) => !value)}><Volume2 /><ChevronDown /></button>
-        {soundOpen && createPortal(<div ref={soundPopoverRef} id="desktop-sound-popover" className="npSoundPopover" style={soundPopoverPosition} role="dialog" aria-label="本机声音设置">
-          <div className="desktopPlaybackToggle">
-            <span><strong>本机播放</strong><small>关闭后仍可点歌和控制房间</small></span>
-            <label className="liquidSwitch"><input type="checkbox" checked={audio.playEnabled} onChange={(event) => audio.setPlayEnabled(event.target.checked)} /><span aria-hidden="true" /><b>{audio.playEnabled ? "已开启" : "已关闭"}</b></label>
-          </div>
-          <SoundControls audio={audio} />
-        </div>, document.body)}
+        <GlassPopover>
+          <GlassPopoverTrigger className="iconButton soundToggle" aria-label="本机声音设置">{audio.volume > 0 ? <Volume2 /> : <VolumeX />}</GlassPopoverTrigger>
+          <GlassPopoverContent initialFocus="content" over="edge" side="top" align="end" sideOffset={12} className="soundMenu" aria-label="本机声音设置">
+            <SoundControls audio={audio} />
+          </GlassPopoverContent>
+        </GlassPopover>
       </div>
     </footer>
   );
@@ -225,9 +173,9 @@ export function NowPlayingDock({ audio }: { audio: AudioController }) {
 export function MiniPlayer({ audio, onOpen }: { audio: AudioController; onOpen: () => void }) {
   return (
     <section className="miniPlayer glassPanel">
-      <button className="miniPlayerMain" onClick={onOpen} aria-haspopup="dialog" aria-label="展开播放器">
+      <GlassButton className="miniPlayerMain" onClick={onOpen} aria-haspopup="dialog" aria-label="展开播放器">
         <TrackIdentity audio={audio} />
-      </button>
+      </GlassButton>
       <Transport audio={audio} />
       <Progress audio={audio} compact />
     </section>
@@ -236,22 +184,18 @@ export function MiniPlayer({ audio, onOpen }: { audio: AudioController; onOpen: 
 
 export function PlayerSheet({ audio, onClose }: { audio: AudioController; onClose: () => void }) {
   useDialogViewportLock();
-  const titleId = useId();
-  const { dialogRef, onDialogKeyDown } = useModalFocus({ onClose });
   return (
-    <div className="playerSheetOverlay" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section ref={dialogRef} className="playerSheet glassPanel" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onKeyDown={onDialogKeyDown}>
+    <GlassDialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <GlassDialogContent className="playerSheet">
         <Ambient audio={audio} />
-        <div className="sheetHeader"><span className="eyebrow" id={titleId}>正在播放</span><button className="iconButton" aria-label="关闭播放器" onClick={onClose}><X /></button></div>
+        <div className="sheetHeader"><GlassDialogTitle>正在播放</GlassDialogTitle><GlassButton className="iconButton" aria-label="关闭播放器" onClick={onClose}><X /></GlassButton></div>
         <TrackIdentity audio={audio} large />
         <Progress audio={audio} />
         <Transport audio={audio} />
         <section className="localSoundCard">
-          <div><strong>本机播放</strong><span>关闭后仍可点歌和控制房间</span></div>
-          <label className="liquidSwitch"><input type="checkbox" checked={audio.playEnabled} onChange={(event) => audio.setPlayEnabled(event.target.checked)} /><span aria-hidden="true" /><b>{audio.playEnabled ? "已开启" : "已关闭"}</b></label>
           <SoundControls audio={audio} />
         </section>
-      </section>
-    </div>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

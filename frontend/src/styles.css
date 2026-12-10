@@ -1,11 +1,8 @@
-@import "./styles/base-controls.css";
-@import "./styles/app-layout.css";
-@import "./styles/dialogs-search.css";
-@import "./styles/popovers-admin.css";
-@import "./styles/responsive.css";
-@import "./styles/music-room.css";
-@import "./styles/liquid-tokens.css";
-@import "./styles/liquid-surfaces.css";
+@import "./styles/base-controls.css" layer(layout);
+@import "./styles/app-layout.css" layer(layout);
+@import "./styles/dialogs-search.css" layer(layout);
+@import "./styles/popovers-admin.css" layer(layout);
+@import "./styles/responsive.css" layer(layout);
+@import "./styles/music-room.css" layer(layout);
 @import "./styles/liquid-controls.css";
-@import "./styles/liquid-motion.css";
-@import "./styles/track-availability.css";
+@import "./styles/track-availability.css" layer(layout);

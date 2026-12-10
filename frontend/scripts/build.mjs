@@ -1,7 +1,10 @@
-import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+
+import postcss from "postcss";
+import tailwind from "@tailwindcss/postcss";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
@@ -13,6 +16,15 @@ mkdirSync(assets, { recursive: true });
 await build({
   entryPoints: ["src/main.tsx"],
   bundle: true,
+  plugins: [{
+    name: "liquid-glass-utilities",
+    setup(builder) {
+      builder.onLoad({ filter: /[/\\]glass\.css$/ }, async ({ path }) => {
+        const { css } = await postcss([tailwind({ base: root })]).process(readFileSync(path, "utf8"), { from: path });
+        return { contents: css, loader: "css", resolveDir: dirname(path) };
+      });
+    },
+  }],
   format: "esm",
   target: "es2020",
   jsx: "automatic",

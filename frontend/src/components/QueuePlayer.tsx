@@ -1,3 +1,4 @@
+import { GlassButton, GlassCard } from "./glass";
 import { ArrowUpToLine, Shuffle, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
@@ -48,17 +49,17 @@ export function QueueTabs(props: {
   return (
     <div className={props.compact ? "songList compact" : "songList"}>
       {props.value === "queue" && items.length > 1 && (
-        <button
+        <GlassButton
           className="toolbarButton"
           disabled={pendingAction !== null}
           onClick={() => void runAction("shuffle", () => api(`/api/rooms/${props.roomId}/queue/shuffle`, { method: "POST", token: props.token }))}
         >
           <Shuffle />{pendingAction === "shuffle" ? "打乱中…" : "一键打乱"}
-        </button>
+        </GlassButton>
       )}
       {actionError && <p className="actionError" role="alert">{actionError}</p>}
       {visibleItems.map((item, index) => (
-        <article className={`songRow ${item.track.availability === "unavailable" ? "songRowUnavailable" : ""} ${index === playingIndex ? "queueCurrent" : index === nextIndex ? "queueNext" : ""}`} key={item.id}>
+        <GlassCard tint={0.45} role="article" className={`songRow ${item.track.availability === "unavailable" ? "songRowUnavailable" : ""} ${index === playingIndex ? "queueCurrent" : index === nextIndex ? "queueNext" : ""}`} key={item.id}>
           <TrackCover track={item.track} />
           <div className="songInfo">
             <strong>{item.track.title}</strong>
@@ -68,15 +69,15 @@ export function QueueTabs(props: {
           <div className="rowActions">
             {props.value === "queue" ? (
               <>
-                <button className="iconButton bumpButton" title="顶歌" aria-label={`将 ${item.track.title} 顶到队列前方`} disabled={pendingAction !== null || item.track.availability === "unavailable"} onClick={() => void runAction(`bump-${item.id}`, () => api(`/api/rooms/${props.roomId}/queue/${item.id}/bump`, { method: "POST", token: props.token }))}><ArrowUpToLine /></button>
-                <button className="iconButton danger" aria-label={`从队列删除 ${item.track.title}`} disabled={pendingAction !== null} onClick={() => void runAction(`delete-${item.id}`, () => api(`/api/rooms/${props.roomId}/queue/${item.id}`, { method: "DELETE", token: props.token }))}><Trash2 /></button>
+                <GlassButton className="iconButton bumpButton" title="顶歌" aria-label={`将 ${item.track.title} 顶到队列前方`} disabled={pendingAction !== null || item.track.availability === "unavailable"} onClick={() => void runAction(`bump-${item.id}`, () => api(`/api/rooms/${props.roomId}/queue/${item.id}/bump`, { method: "POST", token: props.token }))}><ArrowUpToLine /></GlassButton>
+                <GlassButton className="iconButton danger" aria-label={`从队列删除 ${item.track.title}`} disabled={pendingAction !== null} onClick={() => void runAction(`delete-${item.id}`, () => api(`/api/rooms/${props.roomId}/queue/${item.id}`, { method: "DELETE", token: props.token }))}><Trash2 /></GlassButton>
               </>
             ) : (
-              <button className="smallButton" disabled={pendingAction !== null || item.track.availability === "unavailable"} onClick={() => void runAction(`requeue-${item.id}`, () => api(`/api/rooms/${props.roomId}/queue`, { method: "POST", token: props.token, json: trackPayload(item.track) }))}>{item.track.availability === "unavailable" ? "已失效" : "再点一次"}</button>
+              <GlassButton className="smallButton" disabled={pendingAction !== null || item.track.availability === "unavailable"} onClick={() => void runAction(`requeue-${item.id}`, () => api(`/api/rooms/${props.roomId}/queue`, { method: "POST", token: props.token, json: trackPayload(item.track) }))}>{item.track.availability === "unavailable" ? "已失效" : "再点一次"}</GlassButton>
             )}
             {item.track.availability === "unavailable" && <UnavailableTrackActions track={item.track} token={props.token} onChanged={props.onChanged} />}
           </div>
-        </article>
+        </GlassCard>
       ))}
     </div>
   );

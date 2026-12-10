@@ -1,3 +1,4 @@
+import { GlassButton, Checkbox, GlassCard, GlassInput } from "./glass";
 import { useEffect, useMemo, useState } from "react";
 import { BadgePlus, Check, Heart, ListMusic, Plus } from "lucide-react";
 import { api } from "../lib/api";
@@ -115,7 +116,7 @@ function TrackRow({
   const expandable = expandBilibiliParts && parts.length > 0;
   return (
     <>
-      <article className={`songRow ${expandable ? "songRowExpandable" : ""} ${unavailable ? "songRowUnavailable" : ""}`}>
+      <GlassCard tint={0.45} role="article" className={`songRow ${expandable ? "songRowExpandable" : ""} ${unavailable ? "songRowUnavailable" : ""}`}>
         <TrackCover track={track} />
         <div className="songInfo">
           <strong>{track.title}</strong>
@@ -125,13 +126,13 @@ function TrackRow({
         <div className="rowActions">
           {expandable ? (
             <>
-              <button
+              <GlassButton
                 className={`smallButton ${expanded ? "active" : ""}`}
                 aria-expanded={expanded}
                 onClick={() => setExpanded((value) => !value)}
               >
                 <ListMusic />{expanded ? "收起" : "展开"}
-              </button>
+              </GlassButton>
               {expanded && (
                 <BilibiliCollectionActions
                   track={track}
@@ -145,7 +146,7 @@ function TrackRow({
             </>
           ) : (
             <>
-              <button
+              <GlassButton
                 className={`smallButton ${queued ? "active" : ""}`}
                 disabled={busy !== null || unavailable}
                 onClick={async () => {
@@ -164,7 +165,7 @@ function TrackRow({
                 }}
               >
                 <BadgePlus />{unavailable ? "已失效" : busy === "queue" ? "点歌中…" : queued ? "已点" : "点歌"}
-              </button>
+              </GlassButton>
               {unavailable ? <UnavailableTrackActions track={track} token={token} onChanged={onChanged} /> : <PlaylistQuickButton
                 track={track}
                 token={token}
@@ -178,10 +179,10 @@ function TrackRow({
             </>
           )}
         </div>
-      </article>
+      </GlassCard>
       {queueError && <p className="actionError rowActionError" role="alert">{queueError}</p>}
       {expandable && expanded && (
-        <div className="songPartsCard" role="region" aria-label={`${track.title} 分P`}>
+        <GlassCard tint={0.45} className="songPartsCard" role="region" aria-label={`${track.title} 分P`}>
           <TrackList
             items={parts.map((part, index) => ({
               track: part,
@@ -195,7 +196,7 @@ function TrackRow({
             onChanged={onChanged}
             prioritizePlaylistMatches={prioritizePlaylistMatches}
           />
-        </div>
+        </GlassCard>
       )}
     </>
   );
@@ -223,9 +224,9 @@ function PlaylistQuickButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className={`smallButton ${playlisted ? "active" : ""}`} disabled={busy} onClick={() => setOpen(true)}>
+      <GlassButton className={`smallButton ${playlisted ? "active" : ""}`} disabled={busy} onClick={() => setOpen(true)}>
         <Heart />{playlisted ? "已收藏" : "入歌单"}
-      </button>
+      </GlassButton>
       {open && (
         <PlaylistPickerCard
           track={track}
@@ -317,36 +318,35 @@ function PlaylistPickerCard({
 
   return (
     <CardDialog title="收藏到歌单" onClose={onClose} busy={busy}>
-      <div className="pickerTrack">
+      <GlassCard tint={0.45} className="pickerTrack">
         <TrackCover track={track} />
         <div className="songInfo">
           <strong>{track.title}</strong>
           <span>{track.artist || "-"} · {track.source}</span>
         </div>
-      </div>
+      </GlassCard>
       <form className="inlineCreate dialogCreate" onSubmit={(event) => { event.preventDefault(); createPlaylist(); }}>
-        <label className="fieldLabel growField"><span>新歌单名称</span><input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="例如：通勤" /></label>
-        <button className="smallButton" disabled={busy || !newName.trim()}><Plus />创建</button>
+        <label className="fieldLabel growField"><span>新歌单名称</span><GlassInput clearable={false} className="w-full songField" value={newName} onValueChange={setNewName} placeholder="例如：通勤" /></label>
+        <GlassButton type="submit" className="smallButton" disabled={busy || !newName.trim()}><Plus />创建</GlassButton>
       </form>
       {localPlaylists.length ? (
         <div className="playlistPickerList">
           {localPlaylists.map((playlist) => (
-            <label className="checkRow" key={playlist.id}>
-              <input
-                type="checkbox"
+            <div className="checkRow" key={playlist.id}>
+              <Checkbox
+                label={playlist.name}
                 checked={checkedIds.has(playlist.id)}
-                onChange={(event) => {
+                onChange={(checked) => {
                   setCheckedIds((previous) => {
                     const next = new Set(previous);
-                    if (event.target.checked) next.add(playlist.id);
+                    if (checked) next.add(playlist.id);
                     else next.delete(playlist.id);
                     return next;
                   });
                 }}
               />
-              <span>{playlist.name}</span>
               <em>{playlist.item_count || 0} 首</em>
-            </label>
+            </div>
           ))}
         </div>
       ) : (
@@ -354,10 +354,10 @@ function PlaylistPickerCard({
       )}
       {error && <p className="hintText">{error}</p>}
       <div className="dialogActions">
-        <button className="glassButton" onClick={onClose} disabled={busy}>取消</button>
-        <button className="primaryButton" onClick={saveMemberships} disabled={busy}>
+        <GlassButton className="glassButton" onClick={onClose} disabled={busy}>取消</GlassButton>
+        <GlassButton material="tinted" className="primaryButton bg-[#007AFF] text-white" onClick={saveMemberships} disabled={busy}>
           <Check />{busy ? "保存中" : "保存"}
-        </button>
+        </GlassButton>
       </div>
     </CardDialog>
   );

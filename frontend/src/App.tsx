@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, History, ListMusic, WandSparkles } from "lucide-react";
 import { api, ApiError, defaultConfig, mergeConfig, withBase } from "./lib/api";
@@ -19,7 +19,7 @@ import {
 } from "./lib/ws";
 import { useStableViewportHeight, resetMobileViewport } from "./hooks/useStableViewportHeight";
 import { useMediaQuery } from "./hooks/useMediaQuery";
-import { useRoomConnectionState, useRoomMenuDismissal } from "./hooks/useRoomChrome";
+import { useRoomConnectionState } from "./hooks/useRoomChrome";
 import { useAudioController } from "./hooks/useAudioController";
 import { AdminView } from "./components/AdminView";
 import { AuthView, RoomView, TopBar } from "./components/AuthRoom";
@@ -171,8 +171,7 @@ export function App() {
     if (token) resetMobileViewport();
   }, [roomId, token]);
 
-  const closeRoomMenu = useCallback(() => setActiveOverlay(null), []);
-  useRoomMenuDismissal(activeOverlay === "roomMenu", closeRoomMenu);
+
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -403,13 +402,6 @@ export function App() {
     );
   }
 
-  const mobileTabIndex = Math.max(0, libraryTabs.findIndex((item) => item.value === tab));
-  const mobileSegmentStyle = {
-    "--segment-count": libraryTabs.length,
-    "--segment-index": mobileTabIndex,
-    "--segment-width": `${100 / libraryTabs.length}%`,
-    "--segment-shift": `${mobileTabIndex * 100}%`,
-  } as CSSProperties;
 
   return (
     <TrackRepairContext.Provider value={{ onRepair: (track) => { setActiveOverlay(null); setTrackNotice(""); setReplacementTarget(track); }, canRepair: (track) => (playlistMap[trackKey(track)] || []).length > 0 }}>
@@ -428,7 +420,7 @@ export function App() {
         }}
         onToggleMembers={() => setActiveOverlay((value) => value === "members" ? null : "members")}
         onSearch={() => setActiveOverlay("search")}
-        onToggleRoomMenu={() => setActiveOverlay((value) => value === "roomMenu" ? null : "roomMenu")}
+        onRoomMenuChange={(open) => setActiveOverlay((value) => open ? "roomMenu" : value === "roomMenu" ? null : value)}
         onLeaveRequest={() => { setActiveOverlay(null); setLeaveConfirmOpen(true); }}
       />
 
@@ -529,8 +521,8 @@ export function App() {
 
       {isMobile ? <MiniPlayer audio={audio} onOpen={() => setActiveOverlay("player")} /> : <NowPlayingDock audio={audio} />}
 
-      {isMobile && <nav className="mobileNav glassPanel" aria-label="主要内容" style={mobileSegmentStyle}>
-        {libraryTabs.map((item) => <button key={item.value} className={tab === item.value ? "active" : ""} onClick={() => setTab(item.value as Tab)}>{item.icon}<span>{item.value === "queue" ? "队列" : item.label}</span></button>)}
+      {isMobile && <nav className="mobileNav" aria-label="主要内容">
+        <SegmentedTabs label="主要内容" value={tab} items={libraryTabs.map((item) => ({ ...item, label: item.value === "queue" ? "队列" : item.label }))} onChange={(value) => setTab(value as Tab)} />
       </nav>}
 
       {activeOverlay === "player" && <PlayerSheet audio={audio} onClose={() => setActiveOverlay(null)} />}

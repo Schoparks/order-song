@@ -1,3 +1,4 @@
+import { GlassButton, Checkbox, GlassInput } from "./glass";
 import { useMemo, useState } from "react";
 import { Check, Heart, ListMusic, Plus, Shuffle } from "lucide-react";
 import { api } from "../lib/api";
@@ -97,9 +98,9 @@ function BilibiliCollectionRandomButton({
 
   return (
     <>
-      <button className="smallButton" disabled={busy || parts.length < 1} onClick={() => setOpen(true)}>
+      <GlassButton className="smallButton" disabled={busy || parts.length < 1} onClick={() => setOpen(true)}>
         <Shuffle />随机点歌
-      </button>
+      </GlassButton>
       {!!batchResult?.skipped_unavailable?.length && <UnavailableTracksDialog tracks={batchResult.skipped_unavailable} added={batchResult.added} onClose={() => setBatchResult(null)} />}
       {open && (
         <RandomPlaylistOrderDialog
@@ -135,9 +136,9 @@ function BilibiliCollectionPlaylistButton({
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <button className="smallButton" disabled={busy} onClick={() => setOpen(true)}>
+      <GlassButton className="smallButton" disabled={busy} onClick={() => setOpen(true)}>
         <Heart />入歌单
-      </button>
+      </GlassButton>
       {open && (
         <BilibiliCollectionPlaylistDialog
           track={track}
@@ -226,13 +227,13 @@ function BilibiliCollectionPlaylistDialog({
             void importCollection("create");
           }}
         >
-          <label className="fieldLabel"><span>歌单名称</span><input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="例如：B站合集" /></label>
+          <label className="fieldLabel"><span>歌单名称</span><GlassInput clearable={false} className="w-full songField" value={newName} onValueChange={setNewName} placeholder="例如：B站合集" /></label>
           {error && <p className="hintText">{error}</p>}
           <div className="dialogActions">
-            <button type="button" className="glassButton" onClick={onClose} disabled={busy}>取消</button>
-            <button className="primaryButton" disabled={busy || !newName.trim()}>
+            <GlassButton type="button" className="glassButton" onClick={onClose} disabled={busy}>取消</GlassButton>
+            <GlassButton type="submit" material="tinted" className="primaryButton bg-[#007AFF] text-white" disabled={busy || !newName.trim()}>
               <Plus />{busy ? "保存中" : "创建并加入"}
-            </button>
+            </GlassButton>
           </div>
         </form>
       ) : (
@@ -240,22 +241,21 @@ function BilibiliCollectionPlaylistDialog({
           {playlists.length ? (
             <div className="playlistPickerList">
               {playlists.map((playlist) => (
-                <label className="checkRow" key={playlist.id}>
-                  <input
-                    type="checkbox"
+                <div className="checkRow" key={playlist.id}>
+                  <Checkbox
+                    label={playlist.name}
                     checked={checkedIds.has(playlist.id)}
-                    onChange={(event) => {
+                    onChange={(checked) => {
                       setCheckedIds((previous) => {
                         const next = new Set(previous);
-                        if (event.target.checked) next.add(playlist.id);
+                        if (checked) next.add(playlist.id);
                         else next.delete(playlist.id);
                         return next;
                       });
                     }}
                   />
-                  <span>{playlist.name}</span>
                   <em>{playlist.item_count || 0} 首</em>
-                </label>
+                </div>
               ))}
             </div>
           ) : (
@@ -263,10 +263,10 @@ function BilibiliCollectionPlaylistDialog({
           )}
           {error && <p className="hintText">{error}</p>}
           <div className="dialogActions">
-            <button className="glassButton" onClick={onClose} disabled={busy}>取消</button>
-            <button className="primaryButton" onClick={() => { void importCollection("existing"); }} disabled={busy || !selectedIds.length}>
+            <GlassButton className="glassButton" onClick={onClose} disabled={busy}>取消</GlassButton>
+            <GlassButton material="tinted" className="primaryButton bg-[#007AFF] text-white" onClick={() => { void importCollection("existing"); }} disabled={busy || !selectedIds.length}>
               <Check />{busy ? "保存中" : "加入选中歌单"}
-            </button>
+            </GlassButton>
           </div>
         </>
       )}

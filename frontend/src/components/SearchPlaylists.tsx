@@ -1,11 +1,13 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { GlassDialog, GlassDialogContent, GlassDialogTitle } from "./liquid-glass/glass-dialog";
+import { GlassButton, GlassCard, GlassInput } from "./glass";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, CloudDownload, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { api } from "../lib/api";
 import { formatTime } from "../lib/time";
 import { useDialogViewportLock } from "../hooks/useStableViewportHeight";
 import type { Playlist, PlaylistItem, Track } from "../types";
-import { CardDialog, ConfirmDialog, EmptyState, ScrollArea, useModalFocus } from "./common";
+import { SegmentedTabs, CardDialog, ConfirmDialog, EmptyState, ScrollArea } from "./common";
 import { UnavailableTracksDialog, type BatchOrderResult } from "./TrackAvailability";
 import { RandomPlaylistOrderDialog } from "./RandomPlaylistOrderDialog";
 import { TrackList, type PlaylistMembership } from "./TrackList";
@@ -34,9 +36,7 @@ export function SearchOverlay({
   onChanged: () => void;
 }) {
   useDialogViewportLock();
-  const titleId = useId();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const { dialogRef, onDialogKeyDown } = useModalFocus({ onClose, initialFocusRef: searchInputRef });
   const [query, setQuery] = useState("");
   const [history, setHistory] = useState<string[]>(() => {
     try {
@@ -53,14 +53,6 @@ export function SearchOverlay({
   const [historyVisible, setHistoryVisible] = useState(false);
   const historyScopeRef = useRef<HTMLDivElement | null>(null);
   const searchRequestRef = useRef<{ id: number; controller: AbortController } | null>(null);
-  const sourceSegmentCount = qqMusicEnabled ? 4 : 3;
-  const sourceSegmentIndex = Math.min(sourceSegmentCount - 1, Math.max(0, ["all", "bilibili", "netease", "qq"].indexOf(source)));
-  const sourceSegmentStyle = {
-    "--segment-count": sourceSegmentCount,
-    "--segment-index": sourceSegmentIndex,
-    "--segment-width": `${100 / sourceSegmentCount}%`,
-    "--segment-shift": `${sourceSegmentIndex * 100}%`,
-  } as CSSProperties;
 
   useEffect(() => () => searchRequestRef.current?.controller.abort(), []);
 
@@ -98,59 +90,44 @@ export function SearchOverlay({
   }
 
   return (
-    <div
-      className="overlay"
-      onPointerDownCapture={(event) => {
-        if (!historyVisible) return;
-        const node = historyScopeRef.current;
-        if (node && !node.contains(event.target as Node)) setHistoryVisible(false);
-      }}
-    >
-      <section
-        id="search-overlay"
-        ref={dialogRef}
-        className="searchSheet glassPanel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onKeyDown={onDialogKeyDown}
-      >
+    <GlassDialog open closeOnOutsidePress={false} onDismissAttempt={({ reason }) => { if (reason === "outside-press") setHistoryVisible(false); }} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <GlassDialogContent id="search-overlay" className="searchSheet" initialFocus={() => searchInputRef.current}
+        onPointerDownCapture={(event) => {
+          if (historyVisible && !historyScopeRef.current?.contains(event.target as Node)) setHistoryVisible(false);
+        }}>
         <div className="searchSticky">
           <div className="sheetHeader">
-            <h2 id={titleId}>搜索</h2>
-            <button className="iconButton" aria-label="关闭搜索" onClick={onClose}><X /></button>
+            <GlassDialogTitle>搜索</GlassDialogTitle>
+            <GlassButton className="iconButton" aria-label="关闭搜索" onClick={onClose}><X /></GlassButton>
           </div>
           <div ref={historyScopeRef}>
             <label className="fieldLabel searchFieldLabel" htmlFor="song-search-input">搜索歌曲</label>
             <div className="searchInputWrap">
               <Search />
-              <input
+              <GlassInput clearable={false} className="w-full songField"
                 ref={searchInputRef}
                 id="song-search-input"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onValueChange={setQuery}
                 onFocus={() => setHistoryVisible(true)}
                 onClick={() => setHistoryVisible(true)}
                 onKeyDown={(e) => e.key === "Enter" && run()}
                 placeholder="歌曲、歌手、BV 号或 B 站标题"
               />
-              <button className="primaryButton" onClick={() => run()} disabled={busy}>{busy ? "搜索中" : "搜索"}</button>
+              <GlassButton material="tinted" className="primaryButton bg-[#007AFF] text-white" onClick={() => run()} disabled={busy}>{busy ? "搜索中" : "搜索"}</GlassButton>
             </div>
             {historyVisible && !!history.length && (
-              <div className="chips">
+              <GlassCard tint={0.45} className="chips">
                 {history.map((item) => (
-                  <button key={item} onClick={() => { setQuery(item); setHistoryVisible(false); run(item); }}>{item}</button>
+                  <GlassButton key={item} onClick={() => { setQuery(item); setHistoryVisible(false); run(item); }}>{item}</GlassButton>
                 ))}
-              </div>
+              </GlassCard>
             )}
           </div>
           {error && <p className="actionError" role="alert">{error}</p>}
-          <div className="sourceFilters" role="radiogroup" aria-label="搜索来源" style={sourceSegmentStyle}>
-            {([['all', '全部'], ['bilibili', 'B站'], ['netease', '网易云'], ...(qqMusicEnabled ? [['qq', 'QQ音乐'] as const] : [])] as const).map(([value, label]) => (
-              <button key={value} role="radio" className={source === value ? "active" : ""} aria-checked={source === value} onClick={() => changeSource(value)}>{label}</button>
-            ))}
-          </div>
+          <SegmentedTabs className="sourceFilters" label="搜索来源" value={source}
+            items={[{ value: "all", label: "全部" }, { value: "bilibili", label: "B站" }, { value: "netease", label: "网易云" }, ...(qqMusicEnabled ? [{ value: "qq", label: "QQ音乐" }] : [])]}
+            onChange={(value) => changeSource(value as SearchSource)} />
         </div>
         <ScrollArea className="searchResults" resetKey={`${submittedQuery}:${source}`}>
           <TrackList
@@ -172,8 +149,8 @@ export function SearchOverlay({
             prioritizePlaylistMatches
           />
         </ScrollArea>
-      </section>
-    </div>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }
 
@@ -333,10 +310,10 @@ export function PlaylistsView({
     return (
       <div className="playlistDetail">
         <div className="sectionToolbar">
-          <button className="iconTextButton" onClick={() => setSelected(null)}><ChevronLeft />返回</button>
+          <GlassButton className="iconTextButton" onClick={() => setSelected(null)}><ChevronLeft />返回</GlassButton>
           <h3 className="editableTitle">
             {selected.name}
-            <button
+            <GlassButton
               className="iconButton titleEditButton"
               title="重命名歌单"
               aria-label="重命名歌单"
@@ -347,15 +324,15 @@ export function PlaylistsView({
               }}
             >
               <Pencil />
-            </button>
+            </GlassButton>
           </h3>
-          <button
+          <GlassButton
             className="glassButton"
             disabled={selectedItemCount < 1}
             onClick={() => openRandomOrderDialog(selected, selectedItemCount)}
           >
             随机点歌
-          </button>
+          </GlassButton>
         </div>
         <TrackList
           items={(itemsQuery.data || []).map((item) => ({ track: item.track }))}
@@ -375,11 +352,11 @@ export function PlaylistsView({
                 renamePlaylist();
               }}
             >
-              <label className="fieldLabel"><span>歌单名称</span><input value={renameName} onChange={(event) => setRenameName(event.target.value)} placeholder="请输入新名称" /></label>
+              <label className="fieldLabel"><span>歌单名称</span><GlassInput clearable={false} className="w-full songField" value={renameName} onValueChange={setRenameName} placeholder="请输入新名称" /></label>
               {dialogError && <p className="actionError" role="alert">{dialogError}</p>}
               <div className="dialogActions">
-                <button type="button" className="glassButton" onClick={() => setRenameOpen(false)} disabled={savingDialog === "rename"}>取消</button>
-                <button className="primaryButton" disabled={!renameName.trim() || savingDialog === "rename"}><Check />{savingDialog === "rename" ? "保存中…" : "保存"}</button>
+                <GlassButton type="button" className="glassButton" onClick={() => setRenameOpen(false)} disabled={savingDialog === "rename"}>取消</GlassButton>
+                <GlassButton type="submit" material="tinted" className="primaryButton bg-[#007AFF] text-white" disabled={!renameName.trim() || savingDialog === "rename"}><Check />{savingDialog === "rename" ? "保存中…" : "保存"}</GlassButton>
               </div>
             </form>
           </CardDialog>
@@ -395,20 +372,20 @@ export function PlaylistsView({
       <div className="sectionToolbar">
         <h3>我的歌单</h3>
         <div className="toolbarActions">
-          <button className="smallButton" onClick={() => { setDialogError(""); setCreateOpen(true); }}><Plus />新建歌单</button>
-          <button className="smallButton" onClick={() => { setImportMessage(""); setImportOpen(true); }}><CloudDownload />导入歌单</button>
+          <GlassButton className="smallButton" onClick={() => { setDialogError(""); setCreateOpen(true); }}><Plus />新建歌单</GlassButton>
+          <GlassButton className="smallButton" onClick={() => { setImportMessage(""); setImportOpen(true); }}><CloudDownload />导入歌单</GlassButton>
         </div>
       </div>
       {!importOpen && importMessage && <p className="hintText">{importMessage}</p>}
       {!playlists.length && <EmptyState title="暂无歌单" meta="搜索后可将歌曲加入歌单。" />}
       {playlists.map((playlist) => (
-        <article key={playlist.id} className="playlistRow">
-          <button className="playlistOpenButton" aria-label={`打开歌单 ${playlist.name}`} onClick={() => setSelected(playlist)}>
+        <GlassCard tint={0.45} role="article" key={playlist.id} className="playlistRow">
+          <GlassButton className="playlistOpenButton" aria-label={`打开歌单 ${playlist.name}`} onClick={() => setSelected(playlist)}>
             <strong>{playlist.name}</strong>
             <span>{playlist.item_count || 0} 首歌曲</span>
-          </button>
+          </GlassButton>
           <div className="rowActions playlistRowActions">
-            <button
+            <GlassButton
               className="smallButton"
               onClick={() => {
                 openRandomOrderDialog(playlist);
@@ -416,8 +393,8 @@ export function PlaylistsView({
               disabled={(playlist.item_count || 0) < 1}
             >
               随机点歌
-            </button>
-            <button
+            </GlassButton>
+            <GlassButton
               className="iconButton danger playlistDeleteButton"
               aria-label={`删除歌单 ${playlist.name}`}
               onClick={() => {
@@ -425,9 +402,9 @@ export function PlaylistsView({
               }}
             >
               <Trash2 />
-            </button>
+            </GlassButton>
           </div>
-        </article>
+        </GlassCard>
       ))}
       {randomOrderDialog}
       {unavailableDialog}
@@ -450,11 +427,11 @@ export function PlaylistsView({
               createPlaylist();
             }}
           >
-            <label className="fieldLabel"><span>歌单名称</span><input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="例如：我的最爱" /></label>
+            <label className="fieldLabel"><span>歌单名称</span><GlassInput clearable={false} className="w-full songField" value={newName} onValueChange={setNewName} placeholder="例如：我的最爱" /></label>
             {dialogError && <p className="actionError" role="alert">{dialogError}</p>}
             <div className="dialogActions">
-              <button type="button" className="glassButton" onClick={() => setCreateOpen(false)} disabled={savingDialog === "create"}>取消</button>
-              <button className="primaryButton" disabled={!newName.trim() || savingDialog === "create"}><Plus />{savingDialog === "create" ? "创建中…" : "创建"}</button>
+              <GlassButton type="button" className="glassButton" onClick={() => setCreateOpen(false)} disabled={savingDialog === "create"}>取消</GlassButton>
+              <GlassButton type="submit" material="tinted" className="primaryButton bg-[#007AFF] text-white" disabled={!newName.trim() || savingDialog === "create"}><Plus />{savingDialog === "create" ? "创建中…" : "创建"}</GlassButton>
             </div>
           </form>
         </CardDialog>
@@ -468,15 +445,15 @@ export function PlaylistsView({
               importPlaylist();
             }}
           >
-            <label className="fieldLabel"><span>歌单链接</span><input value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} placeholder={qqMusicEnabled ? "粘贴网易云或 QQ 音乐歌单链接" : "粘贴网易云歌单链接"} /></label>
+            <label className="fieldLabel"><span>歌单链接</span><GlassInput clearable={false} className="w-full songField" value={playlistUrl} onValueChange={setPlaylistUrl} placeholder={qqMusicEnabled ? "粘贴网易云或 QQ 音乐歌单链接" : "粘贴网易云歌单链接"} /></label>
             <p className="hintText">请粘贴包含歌单 ID 的完整详情链接，暂不支持需要跳转的分享短链。</p>
-            <label className="fieldLabel"><span>导入后的歌单名（可留空）</span><input value={playlistName} onChange={(event) => setPlaylistName(event.target.value)} placeholder="默认使用原歌单名" /></label>
+            <label className="fieldLabel"><span>导入后的歌单名（可留空）</span><GlassInput clearable={false} className="w-full songField" value={playlistName} onValueChange={setPlaylistName} placeholder="默认使用原歌单名" /></label>
             {importMessage && <p className="actionError" role="alert">{importMessage}</p>}
             <div className="dialogActions">
-              <button type="button" className="glassButton" onClick={() => setImportOpen(false)} disabled={importing}>取消</button>
-              <button className="primaryButton" disabled={importing || !playlistUrl.trim()}>
+              <GlassButton type="button" className="glassButton" onClick={() => setImportOpen(false)} disabled={importing}>取消</GlassButton>
+              <GlassButton type="submit" material="tinted" className="primaryButton bg-[#007AFF] text-white" disabled={importing || !playlistUrl.trim()}>
                 <CloudDownload />{importing ? "导入中" : "导入"}
-              </button>
+              </GlassButton>
             </div>
           </form>
         </CardDialog>

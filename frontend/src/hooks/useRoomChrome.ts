@@ -21,27 +21,9 @@ export function useRoomConnectionState(roomId: number | null) {
   return [connectionState, setConnectionState] as const;
 }
 
-export function useRoomMenuDismissal(open: boolean, onClose: () => void) {
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest(".roomMenu, .roomMenuButton")) onClose();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [onClose, open]);
-}
-
 export function useAnchoredPopover(
   open: boolean,
-  anchorRef: RefObject<HTMLElement>,
+  anchorRef: RefObject<HTMLElement | null>,
   placement: "above" | "below",
   gap = 10,
 ): CSSProperties {

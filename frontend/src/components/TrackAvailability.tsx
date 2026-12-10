@@ -1,3 +1,4 @@
+import { GlassButton, GlassCard } from "./glass";
 import { createContext, useContext, useState } from "react";
 import { Search, Trash2 } from "lucide-react";
 import { api, ApiError } from "../lib/api";
@@ -20,8 +21,8 @@ export function UnavailableTrackActions({ track, token, onChanged }: {
   const [confirmRemove, setConfirmRemove] = useState(false);
   if (!canRepair(track)) return null;
   return <>
-    <button className="smallButton" onClick={() => onRepair(track)} disabled={!track.id}><Search />重新搜索</button>
-    <button className="smallButton danger" onClick={() => setConfirmRemove(true)} disabled={!track.id}><Trash2 />移出所有歌单</button>
+    <GlassButton className="smallButton" onClick={() => onRepair(track)} disabled={!track.id}><Search />重新搜索</GlassButton>
+    <GlassButton className="smallButton danger" onClick={() => setConfirmRemove(true)} disabled={!track.id}><Trash2 />移出所有歌单</GlassButton>
     {confirmRemove && <ConfirmDialog title="移出所有歌单" message={`将“${track.title}”从你的所有歌单移除？`} confirmText="全部移除" onCancel={() => setConfirmRemove(false)} onConfirm={async () => {
       await api(`/api/playlists/tracks/${track.id}`, { method: "DELETE", token });
       setConfirmRemove(false);
@@ -38,11 +39,11 @@ export function UnavailableTracksDialog({ tracks, added, onClose }: {
   return <CardDialog title="部分歌曲已失效" onClose={onClose}>
     <p className="dialogMessage">{added ? `已点 ${added} 首，` : ""}以下 {tracks.length} 首歌曲已跳过。</p>
     <div className="unavailableTrackList">
-      {tracks.map((track) => <div className="pickerTrack" key={trackKey(track)}>
+      {tracks.map((track) => <GlassCard tint={0.45} className="pickerTrack" key={trackKey(track)}>
         <TrackCover track={track} />
         <div className="songInfo"><strong>{track.title}</strong><span>{track.artist || "未知歌手"} · {track.source}</span><span className="unavailableLabel">{track.unavailable_reason || "歌曲已失效"}</span></div>
-      </div>)}
+      </GlassCard>)}
     </div>
-    <div className="dialogActions"><button className="primaryButton" onClick={onClose}>知道了</button></div>
+    <div className="dialogActions"><GlassButton material="tinted" className="primaryButton bg-[#007AFF] text-white" onClick={onClose}>知道了</GlassButton></div>
   </CardDialog>;
 }

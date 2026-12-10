@@ -1,3 +1,4 @@
+import { GlassButton, Slider, GlassInput } from "./glass";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Shuffle } from "lucide-react";
 import { CardDialog } from "./common";
@@ -76,27 +77,19 @@ export function RandomPlaylistOrderDialog({
           <span>全部</span>
         </div>
         <div className="randomCountRow">
-          <input
-            aria-label="随机点歌数量"
-            type="range"
-            min={1}
-            max={maxCount}
-            step={1}
-            value={count}
-            onChange={(event) => updateCount(Number(event.target.value))}
-          />
+          <Slider label="随机点歌数量" min={1} max={maxCount} value={count} onChange={updateCount} disabled={busy || maxCount <= 1} />
           {editing ? (
-            <input
+            <GlassInput clearable={false}
               ref={countInputRef}
-              className="randomCountInput"
+              className="w-full songField randomCountInput"
               type="number"
               inputMode="numeric"
               min={1}
               max={maxCount}
               value={draftCount}
-              onChange={(event) => {
-                setDraftCount(event.target.value);
-                const parsed = Number(event.target.value);
+              onValueChange={(value) => {
+                setDraftCount(value);
+                const parsed = Number(value);
                 if (Number.isFinite(parsed)) setCount(clampCount(parsed));
               }}
               onBlur={commitDraft}
@@ -112,20 +105,20 @@ export function RandomPlaylistOrderDialog({
               }}
             />
           ) : (
-            <button
+            <GlassButton
               type="button"
               className="randomCountValue"
               title="双击输入数量"
               onDoubleClick={() => setEditing(true)}
             >
               {count === maxCount ? "全部" : `${count} ${unitLabel}`}
-            </button>
+            </GlassButton>
           )}
         </div>
         {error && <p className="hintText dangerHint">{error}</p>}
         <div className="dialogActions">
-          <button type="button" className="glassButton" onClick={onCancel} disabled={busy}>取消</button>
-          <button className="primaryButton" disabled={busy || itemCount < 1}><Shuffle />{busy ? "点歌中" : "点歌"}</button>
+          <GlassButton type="button" className="glassButton" onClick={onCancel} disabled={busy}>取消</GlassButton>
+          <GlassButton type="submit" material="tinted" className="primaryButton bg-[#007AFF] text-white" disabled={busy || itemCount < 1}><Shuffle />{busy ? "点歌中" : "点歌"}</GlassButton>
         </div>
       </form>
     </CardDialog>

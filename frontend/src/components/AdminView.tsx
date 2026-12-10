@@ -1,3 +1,4 @@
+import { GlassButton, GlassCard } from "./glass";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronLeft, ChevronRight, CircleUserRound, DoorOpen, KeyRound, Trash2, UserCog, UsersRound, X } from "lucide-react";
@@ -15,9 +16,9 @@ function Pagination({ label, page, pageCount, onChange }: { label: string; page:
   if (pageCount <= 1) return null;
   return (
     <nav className="adminPagination" aria-label={`${label}分页`}>
-      <button className="smallButton" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft />上一页</button>
+      <GlassButton className="smallButton" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft />上一页</GlassButton>
       <span>{page} / {pageCount}</span>
-      <button className="smallButton" disabled={page >= pageCount} onClick={() => onChange(page + 1)}>下一页<ChevronRight /></button>
+      <GlassButton className="smallButton" disabled={page >= pageCount} onClick={() => onChange(page + 1)}>下一页<ChevronRight /></GlassButton>
     </nav>
   );
 }
@@ -122,7 +123,7 @@ export function AdminView({ token, onExit }: { token: string; onExit: () => void
       <section className="glassPanel adminPanel">
         <div className="sectionToolbar">
           <h1>管理后台</h1>
-          <button className="glassButton" onClick={onExit}><ArrowLeft />返回点歌</button>
+          <GlassButton className="glassButton" onClick={onExit}><ArrowLeft />返回点歌</GlassButton>
         </div>
         {notice && <p className="hintText" role="status">{notice}</p>}
         <SegmentedTabs
@@ -142,25 +143,25 @@ export function AdminView({ token, onExit }: { token: string; onExit: () => void
               {visibleUsers.map((user) => {
                 const isSelf = meQuery.data?.id === user.id;
                 return (
-                  <div className="adminRow userAdminRow" key={user.id}>
+                  <GlassCard tint={0.45} className="adminRow userAdminRow" key={user.id}>
                     <span className="adminPrimaryText">{user.username}</span>
                     <span className="adminMeta">{user.is_admin ? "管理员" : "用户"}</span>
                     <div className="adminActions">
-                      <button
+                      <GlassButton
                         className={`smallButton ${user.is_admin ? "active" : ""}`}
                         disabled={busyUserId === user.id || (isSelf && user.is_admin)}
                         onClick={() => toggleAdmin(user)}
                       >
                         <UserCog />{user.is_admin ? "取消管理员" : "设为管理员"}
-                      </button>
-                      <button
+                      </GlassButton>
+                      <GlassButton
                         className="smallButton"
                         disabled={busyUserId === user.id}
                         onClick={() => setResetPasswordTarget(user)}
                       >
                         <KeyRound />重置密码
-                      </button>
-                      <button
+                      </GlassButton>
+                      <GlassButton
                         className="iconButton dangerIconButton"
                         aria-label={`删除用户 ${user.username}`}
                         disabled={isSelf}
@@ -168,9 +169,9 @@ export function AdminView({ token, onExit }: { token: string; onExit: () => void
                         onClick={() => setDeleteUserTarget(user)}
                       >
                         <Trash2 />
-                      </button>
+                      </GlassButton>
                     </div>
-                  </div>
+                  </GlassCard>
                 );
               })}
             </div>
@@ -182,14 +183,14 @@ export function AdminView({ token, onExit }: { token: string; onExit: () => void
             <h2>房间</h2>
             <div className="adminList">
               {visibleRooms.map((room) => (
-                <div className="adminRow adminRoomRow" key={room.id}>
+                <GlassCard tint={0.45} className="adminRow adminRoomRow" key={room.id}>
                   <div className="adminRoomInfo">
                     <strong>{room.name}</strong>
                     <span>创建者 {room.created_by} · {(room.members || []).length} 人</span>
                   </div>
                   <div className="adminMemberChips">
                     {(room.members || []).map((member) => (
-                      <button
+                      <GlassButton
                         className="memberChip"
                         key={member.id}
                         title={`将 ${member.username} 踢出 ${room.name}`}
@@ -198,19 +199,19 @@ export function AdminView({ token, onExit }: { token: string; onExit: () => void
                         <CircleUserRound />
                         <span>{member.username}</span>
                         <X />
-                      </button>
+                      </GlassButton>
                     ))}
                     {!(room.members || []).length && <span className="hintText">暂无成员</span>}
                   </div>
-                  <button
+                  <GlassButton
                     className="iconButton dangerIconButton"
                     aria-label={`删除房间 ${room.name}`}
                     title="删除房间"
                     onClick={() => setDeleteRoomTarget(room)}
                   >
                     <Trash2 />
-                  </button>
-                </div>
+                  </GlassButton>
+                </GlassCard>
               ))}
             </div>
             <Pagination label="房间列表" page={visibleRoomPage} pageCount={roomPageCount} onChange={setRoomPage} />

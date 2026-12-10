@@ -1,3 +1,4 @@
+import { GlassButton, GlassCard, GlassInput } from "./glass";
 import { useEffect, useRef, useState } from "react";
 import { Check, ListMusic, Search } from "lucide-react";
 import { api } from "../lib/api";
@@ -68,7 +69,7 @@ export function TrackReplacementDialog({ track, token, qqMusicEnabled, onClose, 
     <p className="dialogMessage">选择一首歌曲，替换你所有歌单中的“{track.title}”。</p>
     <form onSubmit={(event) => { event.preventDefault(); void search(); }}>
       <label className="fieldLabel searchFieldLabel" htmlFor="replacement-search">搜索歌曲</label>
-      <div className="searchInputWrap"><Search /><input id="replacement-search" data-dialog-autofocus value={query} onChange={(event) => setQuery(event.target.value)} disabled={replacing} placeholder="歌曲、歌手、BV 号或 B 站标题" /><button className="primaryButton" disabled={searching || replacing || !query.trim()}>{searching ? "搜索中" : "搜索"}</button></div>
+      <div className="searchInputWrap"><Search /><GlassInput clearable={false} className="w-full songField" id="replacement-search" data-dialog-autofocus value={query} onValueChange={setQuery} disabled={replacing} placeholder="歌曲、歌手、BV 号或 B 站标题" /><GlassButton type="submit" material="tinted" className="primaryButton bg-[#007AFF] text-white" disabled={searching || replacing || !query.trim()}>{searching ? "搜索中" : "搜索"}</GlassButton></div>
     </form>
     <SegmentedTabs className="replacementSources" label="搜索来源" value={source} items={[{ value: "all", label: "全部" }, { value: "bilibili", label: "B站" }, { value: "netease", label: "网易云" }, ...(qqMusicEnabled ? [{ value: "qq", label: "QQ音乐" }] : [])]} onChange={(value) => {
       if (replacing) return;
@@ -82,7 +83,7 @@ export function TrackReplacementDialog({ track, token, qqMusicEnabled, onClose, 
     </ScrollArea>
     <div className="replacementFooter">
       {selected && <p className="hintText" role="status">已选：{selected.title}</p>}
-      <div className="dialogActions"><button className="glassButton" onClick={onClose} disabled={replacing}>取消</button><button className="primaryButton" disabled={!selected || replacing || searching} onClick={() => void replace()}><Check />{replacing ? "替换中…" : "替换所有歌单"}</button></div>
+      <div className="dialogActions"><GlassButton className="glassButton" onClick={onClose} disabled={replacing}>取消</GlassButton><GlassButton material="tinted" className="primaryButton bg-[#007AFF] text-white" disabled={!selected || replacing || searching} onClick={() => void replace()}><Check />{replacing ? "替换中…" : "替换所有歌单"}</GlassButton></div>
     </div>
   </CardDialog>;
 }
@@ -96,10 +97,10 @@ function ReplacementResult({ track, original, selected, busy, onSelect }: {
   const unavailable = track.availability === "unavailable";
   const checked = selected && trackKey(track) === trackKey(selected);
   return <>
-    <article className={`songRow replacementRow ${unavailable ? "songRowUnavailable" : ""}`}>
+    <GlassCard tint={0.45} role="article" className={`songRow replacementRow ${unavailable ? "songRowUnavailable" : ""}`}>
       <TrackCover track={track} /><div className="songInfo"><strong>{track.title}</strong><span>{track.artist || "未知歌手"} · {track.source}{track.duration_ms ? ` · ${formatTime(track.duration_ms)}` : ""}</span>{unavailable && <span className="unavailableLabel">已失效</span>}</div>
-      {parts.length ? <button className="smallButton" aria-expanded={expanded} disabled={busy} onClick={() => setExpanded(!expanded)}><ListMusic />{expanded ? "收起" : `展开 ${parts.length} P`}</button> : <button className={`smallButton ${checked ? "active" : ""}`} aria-pressed={!!checked} disabled={busy || same || unavailable} onClick={() => onSelect(track)}>{checked ? "已选" : same ? "原歌曲" : unavailable ? "已失效" : "选择"}</button>}
-    </article>
-    {expanded && <div className="songPartsCard">{parts.map((part) => <ReplacementResult key={trackKey(part)} track={part} original={original} selected={selected} busy={busy} onSelect={onSelect} />)}</div>}
+      {parts.length ? <GlassButton className="smallButton" aria-expanded={expanded} disabled={busy} onClick={() => setExpanded(!expanded)}><ListMusic />{expanded ? "收起" : `展开 ${parts.length} P`}</GlassButton> : <GlassButton className={`smallButton ${checked ? "active" : ""}`} aria-pressed={!!checked} disabled={busy || same || unavailable} onClick={() => onSelect(track)}>{checked ? "已选" : same ? "原歌曲" : unavailable ? "已失效" : "选择"}</GlassButton>}
+    </GlassCard>
+    {expanded && <GlassCard tint={0.45} className="songPartsCard">{parts.map((part) => <ReplacementResult key={trackKey(part)} track={part} original={original} selected={selected} busy={busy} onSelect={onSelect} />)}</GlassCard>}
   </>;
 }
