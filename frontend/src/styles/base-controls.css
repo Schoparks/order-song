@@ -1,56 +1,43 @@
 :root {
   color-scheme: light;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
   --app-height: 100dvh;
   --safe-top: env(safe-area-inset-top);
   --safe-bottom: env(safe-area-inset-bottom);
   --ios-viewport-top-offset: 0px;
-  --text: #10202d;
-  --muted: rgba(16, 32, 45, 0.62);
-  --hairline: rgba(255, 255, 255, 0.64);
-  --hairline-dark: rgba(34, 54, 71, 0.12);
-  --surface: rgba(255, 255, 255, 0.44);
-  --surface-strong: rgba(255, 255, 255, 0.68);
-  --accent: #0d7c86;
-  --accent-2: #556b2f;
-  --danger: #bd3450;
-  --shadow: 0 24px 70px rgba(38, 53, 76, 0.18);
-  --blur: blur(32px) saturate(185%);
-  background: #edf3f5;
+  --text: #161c28;
+  --muted: #566477;
+  --accent: #0666d6;
+  --danger: #cb2938;
+  --hairline: rgb(255 255 255 / 76%);
+  --hairline-dark: rgb(36 57 83 / 12%);
+  --surface: rgb(255 255 255 / 46%);
+  --surface-panel: rgb(255 255 255 / 65%);
+  --surface-float: rgb(251 253 255 / 96%);
+  --shadow: 0 12px 36px rgb(39 65 100 / 9%), 0 2px 5px rgb(39 65 100 / 4%);
+  --blur: blur(24px) saturate(150%);
   color: var(--text);
+  background: #edf4fa;
 }
 
 @supports (height: 100svh) {
-  :root {
-    --app-height: 100svh;
-  }
+  :root { --app-height: 100svh; }
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  height: 100%;
+html, body, #root {
   height: var(--app-height);
-  min-height: 100%;
-  min-height: var(--app-height);
   margin: 0;
 }
 
 body {
-  min-height: 100vh;
   overflow: hidden;
   background:
-    linear-gradient(132deg, rgba(255, 255, 255, 0.78), rgba(221, 238, 236, 0.72) 38%, rgba(235, 241, 229, 0.86) 72%, rgba(232, 237, 245, 0.82)),
-    conic-gradient(from 210deg at 78% 12%, rgba(117, 164, 171, 0.24), rgba(255, 255, 255, 0), rgba(160, 178, 112, 0.24), rgba(255, 255, 255, 0));
-}
-
-button,
-input {
-  font: inherit;
+    radial-gradient(ellipse at 0 0, #aeebf4, transparent 55%),
+    radial-gradient(ellipse at 95% 0, #def4ce, transparent 51%),
+    radial-gradient(ellipse at 94% 106%, #b5cdf6, transparent 60%),
+    linear-gradient(142deg, #f0f9fb 0%, #f5f8fc 55%, #e7f3ff 100%);
 }
 
 button {
@@ -62,298 +49,168 @@ button {
   user-select: none;
 }
 
-button:disabled,
-input:disabled {
+:where(button, input):disabled {
   cursor: not-allowed;
-  opacity: 0.54;
+  opacity: .48;
 }
 
-:where(button, input, select, textarea, [role="button"]):focus-visible {
-  outline: 3px solid rgba(13, 124, 134, 0.62);
-  outline-offset: 3px;
+:where(button, input, select, textarea, [role="button"], [role="radio"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:where(svg.lucide) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.9;
+}
+
+.glassPanel {
+  position: relative;
+  border: 1px solid var(--hairline);
+  background: var(--surface-panel);
+  box-shadow: var(--shadow);
+}
+
+.authScene, .roomScene, .adminScene {
+  height: var(--app-height);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding:
+    calc(var(--scene-padding, 24px) + var(--safe-top) + var(--ios-viewport-top-offset))
+    calc(var(--scene-padding, 24px) + env(safe-area-inset-right))
+    calc(var(--scene-padding, 24px) + var(--safe-bottom))
+    calc(var(--scene-padding, 24px) + env(safe-area-inset-left));
+}
+
+.hintText, .actionError, .fieldLabel {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .fieldLabel {
+  display: grid;
   min-width: 0;
-  display: grid;
   gap: 6px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 650;
+  font-weight: 550;
 }
 
-.growField {
-  flex: 1;
-}
+.growField { flex: 1; }
+.actionError { margin-block: 8px; }
+.actionError, .dangerHint { color: var(--danger); }
 
-.actionError {
-  margin: 8px 0;
-  color: var(--danger);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.rowActionError {
-  margin: -4px 12px 2px;
-}
-
-svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 2;
-}
-
-.glassPanel,
-.authCard {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid var(--hairline);
-  background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.36) 48%, rgba(234, 246, 244, 0.28)),
-    var(--surface);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.86), inset 0 -1px 0 rgba(28, 49, 66, 0.06), var(--shadow);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-}
-
-.glassPanel::before,
-.authCard::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(115deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0) 34%),
-    linear-gradient(275deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 52%);
-  opacity: 0.92;
-}
-
-.glassPanel > *,
-.authCard > * {
-  position: relative;
-}
-
-.authScene,
-.roomScene,
-.adminScene {
-  min-height: 100vh;
-  min-height: var(--app-height);
-  height: 100vh;
-  height: 100dvh;
-  height: var(--app-height);
-  overflow: auto;
-  display: grid;
-  place-items: center;
-  padding:
-    calc(24px + var(--safe-top) + var(--ios-viewport-top-offset))
-    calc(24px + env(safe-area-inset-right))
-    calc(24px + var(--safe-bottom))
-    calc(24px + env(safe-area-inset-left));
-}
-
-.authCard {
-  width: min(520px, 100%);
-  border-radius: 34px;
-  padding: 34px;
-}
-
-.brandMark {
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  border-radius: 24px;
-  color: white;
-  background: linear-gradient(145deg, #0d7c86, #78954b);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.56), 0 16px 34px rgba(13, 124, 134, 0.28);
-}
-
-.authCard h1,
-.roomHeader h1,
-.adminPanel h1 {
-  margin: 18px 0 6px;
-  font-size: clamp(34px, 5vw, 56px);
-  line-height: 1;
-  letter-spacing: 0;
-}
-
-.authCard p,
-.hintText,
-.emptyState span,
-.songInfo span,
-.playlistRow span,
-.roomTile span {
-  color: var(--muted);
-}
-
-.authFields,
-.miniForm {
-  display: grid;
-  gap: 10px;
-}
-
-.authFields {
-  margin: 24px 0 14px;
-}
-
-.input,
-.miniForm input,
-.inlineCreate input,
-.searchInputWrap input {
-  width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.76);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.56);
-  color: var(--text);
-  outline: none;
-  padding: 13px 15px;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.78), inset 0 -1px 0 rgba(20, 40, 55, 0.07);
-}
-
-.input:focus,
-.miniForm input:focus,
-.inlineCreate input:focus,
-.searchInputWrap input:focus {
-  border-color: rgba(13, 124, 134, 0.38);
-  box-shadow: 0 0 0 4px rgba(13, 124, 134, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.78);
-}
-
-.buttonRow,
-.rowActions,
-.topCluster,
-.playerControls,
-.volumeCluster,
-.sectionToolbar,
-.sheetHeader {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.mobileSearchButton {
+:where(.primaryButton, .dangerButton, .glassButton, .pillButton, .toolbarButton,
+  .iconTextButton, .smallButton, .iconButton) {
   display: inline-flex;
-}
-
-.buttonRow {
-  flex-wrap: wrap;
-}
-
-.primaryButton,
-.glassButton,
-.ghostButton,
-.smallButton,
-.pillButton,
-.dangerButton,
-.iconTextButton,
-.toolbarButton,
-.iconButton,
-.transportButton {
-  min-height: 44px;
-  border: 1px solid rgba(255, 255, 255, 0.68);
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
+  flex: none;
   justify-content: center;
-  flex-shrink: 0;
-  gap: 7px;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.44);
-  background-clip: padding-box;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.76), 0 10px 24px rgba(49, 67, 83, 0.1);
-  transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .primaryButton:hover,
-  .glassButton:hover,
-  .smallButton:hover,
-  .pillButton:hover,
-  .iconTextButton:hover,
-  .toolbarButton:hover,
-  .iconButton:hover,
-  .transportButton:hover {
-    transform: translateY(-1px);
-  }
-}
-
-.primaryButton {
-  padding: 0 18px;
-  border-color: rgba(13, 124, 134, 0.22);
-  color: white;
-  background: linear-gradient(145deg, #0d7c86, #617f3e);
-}
-
-.glassButton,
-.ghostButton,
-.pillButton,
-.dangerButton,
-.iconTextButton,
-.toolbarButton {
-  padding: 0 15px;
-}
-
-.ghostButton {
-  background: transparent;
-  box-shadow: none;
-}
-
-.dangerButton {
-  color: white;
-  border-color: rgba(189, 52, 80, 0.28);
-  background: linear-gradient(145deg, #bd3450, #8c5264);
-}
-
-.dangerButton.wide {
-  width: 100%;
-}
-
-.smallButton {
+  align-items: center;
+  gap: 6px;
   min-height: 44px;
-  padding: 0 12px;
-  font-size: 13px;
+  padding-inline: 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--text);
+  background-color: rgb(40 64 95 / 6%);
+  transition: background-color .16s, color .16s, scale .16s;
 }
 
-.smallButton.active,
-.pillButton.active,
-.iconTextButton.active,
-.segmented button.active {
+.primaryButton, .dangerButton {
   color: white;
-  background: linear-gradient(145deg, rgba(13, 124, 134, 0.94), rgba(85, 107, 47, 0.92));
+  background-color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.iconButton,
-.transportButton {
+.dangerButton { background-color: var(--danger); }
+.dangerButton.wide { width: 100%; }
+.smallButton { padding-inline: 12px; font-size: 13px; }
+
+.iconButton {
+  padding: 0;
   width: 44px;
   height: 44px;
-  padding: 0;
+  background: transparent;
 }
 
-.iconButton.danger {
-  color: var(--danger);
+.iconButton.danger, .dangerIconButton { color: var(--danger); }
+.iconButton[data-glass-host]:not([data-glass-ready]) { background-color: var(--surface-panel); }
+.busyIcon { animation: icon-spin 1s linear infinite; }
+@keyframes icon-spin { to { transform: rotate(360deg); } }
+
+@media (hover: hover) {
+  :where(.smallButton, .glassButton, .iconButton, .toolbarButton, .iconTextButton, .pillButton):enabled:hover {
+    background-color: rgb(40 64 95 / 10%);
+  }
+  .iconButton:is(.danger, .dangerIconButton):enabled:hover { background-color: rgb(203 41 56 / 9%); }
 }
 
-.iconButton.dangerIconButton {
-  color: var(--danger);
-  border-color: rgba(189, 52, 80, 0.22);
-  background: rgba(255, 238, 242, 0.58);
+:where(button:not([data-glass-host])):enabled:active {
+  opacity: .7;
 }
 
-.bumpButton {
-  color: var(--accent);
+.emptyState {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 5px;
+  min-height: 196px;
+  padding: 24px 14px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
 }
 
-.transportButton {
-  width: 48px;
-  height: 48px;
+.emptyState strong { font-size: 17px; font-weight: 600; color: var(--text); }
+.emptyState svg { width: 38px; height: 38px; margin-bottom: 7px; stroke-width: 1.6; color: #8192a8; }
+
+.cover.placeholder {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #d5ecff, #d7dcfa 55%, #b9cff0);
+  color: #476791;
+}
+
+.cover.placeholder svg { width: 46%; height: 46%; }
+
+@media (max-width: 620px) {
+  .authScene, .roomScene, .adminScene { --scene-padding: 16px; }
+}
+
+@media (max-width: 920px), (pointer: coarse) {
+  input:not([type="range"], [type="checkbox"], [type="radio"]) { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --surface: #eef3f8;
+    --surface-panel: #f9fbfd;
+    --surface-float: #fff;
+    --blur: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --text: #000;
+    --muted: #293545;
+    --hairline-dark: #60738a;
+    --hairline: #60738a;
+    --accent: #004cac;
   }
 }

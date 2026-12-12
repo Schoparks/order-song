@@ -1,4 +1,15 @@
-import type { Track } from "../types";
+import type { Track, TrackSource } from "../types";
+
+const sourceNames: Record<TrackSource, string> = {
+  bilibili: "B站",
+  netease: "网易云",
+  qq: "QQ音乐",
+  kugou: "酷狗",
+};
+
+export function sourceLabel(source: TrackSource) {
+  return sourceNames[source] ?? source;
+}
 
 export function escapeText(value: unknown): string {
   return String(value ?? "");

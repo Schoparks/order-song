@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, History, ListMusic, WandSparkles } from "lucide-react";
 import { api, ApiError, defaultConfig, mergeConfig, withBase } from "./lib/api";
 import { trackKey } from "./lib/track";
 import {
@@ -23,14 +22,14 @@ import { useRoomConnectionState } from "./hooks/useRoomChrome";
 import { useAudioController } from "./hooks/useAudioController";
 import { AdminView } from "./components/AdminView";
 import { AuthView, RoomView, TopBar } from "./components/AuthRoom";
-import { QueueTabs, type QueueTab } from "./components/QueuePlayer";
+import { RoomLibrary, LibraryTabs, type Tab } from "./components/RoomLibrary";
 import { MiniPlayer, NowPlayingDock, PlayerSheet } from "./components/NowPlaying";
 import { MembersPanel, UserMenu } from "./components/Popovers";
-import { PlaylistsView, SearchOverlay } from "./components/SearchPlaylists";
-import { ConfirmDialog, ScrollArea, SegmentedTabs } from "./components/common";
+import { SearchOverlay } from "./components/SearchOverlay";
+import { ConfirmDialog } from "./components/common";
 import { TrackRepairContext } from "./components/TrackAvailability";
 import { TrackReplacementDialog } from "./components/TrackReplacementDialog";
-import { TrackList, type PlaylistMembership } from "./components/TrackList";
+import type { PlaylistMembership } from "./components/TrackList";
 import type {
   PlaybackEnvelope,
   Playlist,
@@ -43,7 +42,6 @@ import type {
   WsMessage,
 } from "./types";
 
-type Tab = "trending" | "playlists" | "queue";
 type Overlay = "search" | "members" | "account" | "roomMenu" | "player" | null;
 
 export function App() {
@@ -54,7 +52,6 @@ export function App() {
   const [sessionUserId, setSessionUserId] = useState<number | null>(() => numericStorageValue(SESSION_USER_ID_KEY));
   const [roomId, setRoomIdState] = useState<number | null>(() => readInitialRoomId());
   const [tab, setTab] = useState<Tab>("trending");
-  const [queueTab, setQueueTab] = useState<QueueTab>("queue");
   const [activeOverlay, setActiveOverlay] = useState<Overlay>(null);
   const [replacementTarget, setReplacementTarget] = useState<Track | null>(null);
   const [trackNotice, setTrackNotice] = useState("");
@@ -63,7 +60,6 @@ export function App() {
   const [hint, setHint] = useState("");
   const roomListAccountButtonRef = useRef<HTMLButtonElement>(null);
   const roomMenuButtonRef = useRef<HTMLButtonElement>(null);
-  const queueTabInPrimary = useMediaQuery("(max-width: 1100px)");
   const isMobile = useMediaQuery("(max-width: 620px)");
 
   const configQuery = useQuery({
@@ -150,28 +146,24 @@ export function App() {
   const queuedKeys = useMemo(() => new Set((queueQuery.data || []).map((item) => trackKey(item.track))), [queueQuery.data]);
   const playlistMap = playlistMapQuery.data || {};
   const playlists = playlistsQuery.data || [];
-  const libraryTabs = useMemo(
-    () => [
-      { value: "trending", label: "热门", icon: <WandSparkles /> },
-      { value: "playlists", label: "歌单", icon: <Heart /> },
-      ...(queueTabInPrimary
-        ? [{ value: "queue", label: `播放列表${queuedKeys.size ? ` ${queuedKeys.size}` : ""}`, icon: <ListMusic /> }]
-        : []),
-    ],
-    [queueTabInPrimary, queuedKeys.size],
-  );
+  const repairActions = useMemo(() => ({
+    onRepair: (track: Track) => {
+      setActiveOverlay(null);
+      setTrackNotice("");
+      setReplacementTarget(track);
+    },
+    canRepair: (track: Track) => (playlistMap[trackKey(track)] || []).length > 0,
+  }), [playlistMap]);
 
   useEffect(() => {
-    if (!queueTabInPrimary && tab === "queue") setTab("trending");
-  }, [queueTabInPrimary, tab]);
+    if (!isMobile && activeOverlay === "player") setActiveOverlay(null);
+  }, [activeOverlay, isMobile]);
 
   useEffect(() => {
     setReplacementTarget(null);
     setTrackNotice("");
     if (token) resetMobileViewport();
   }, [roomId, token]);
-
-
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -191,8 +183,6 @@ export function App() {
     localStorage.setItem(SESSION_USER_ID_KEY, String(meQuery.data.id));
     if (roomId) writeRoomIdForUser(roomId, meQuery.data.id);
   }, [meQuery.data, roomId]);
-
-
 
   const applyPlaybackEnvelope = audio.applyPlaybackEnvelope;
 
@@ -402,9 +392,9 @@ export function App() {
     );
   }
 
-
+  const player = { audio, queueEmpty: queueQuery.data?.length === 0 && !audio.playback?.current_queue_item_id };
   return (
-    <TrackRepairContext.Provider value={{ onRepair: (track) => { setActiveOverlay(null); setTrackNotice(""); setReplacementTarget(track); }, canRepair: (track) => (playlistMap[trackKey(track)] || []).length > 0 }}>
+    <TrackRepairContext.Provider value={repairActions}>
     <div className="appFrame">
       <TopBar
         roomName={roomQuery.data?.name || `房间 #${roomId}`}
@@ -443,89 +433,30 @@ export function App() {
         />
       )}
 
-      <main className="workspace">
-        <section className="primaryColumn">
-          <section className="glassPanel libraryPanel">
-            <SegmentedTabs
-              className="libraryTabs"
-              label="内容分类"
-              value={tab}
-              onChange={(value) => setTab(value as Tab)}
-              items={libraryTabs}
-            />
-            <ScrollArea className="libraryScroll">
-              {trackNotice && <p className="hintText" role="status">{trackNotice}</p>}
-              {tab === "trending" && (
-                <TrackList
-                  items={(trendingQuery.data || []).map((item) => ({ track: item.track, meta: `${item.track.source} · ${item.track.artist || "-"} · ${item.order_count} 次` }))}
-                  token={token}
-                  roomId={roomId}
-                  playlists={playlists}
-                  queuedKeys={queuedKeys}
-                  playlistMap={playlistMap}
-                  onChanged={refreshRoomData}
-                />
-              )}
-              {tab === "playlists" && (
-                <PlaylistsView
-                  token={token}
-                  roomId={roomId}
-                  playlists={playlists}
-                  playlistMap={playlistMap}
-                  queuedKeys={queuedKeys}
-                  qqMusicEnabled={config.qq_music.enabled}
-                  onChanged={refreshRoomData}
-                />
-              )}
-              {tab === "queue" && (
-                <QueueTabs
-                  value={queueTab}
-                  onChange={setQueueTab}
-                  queue={queueQuery.data || []}
-                  history={historyQuery.data || []}
-                  queuedKeys={queuedKeys}
-                  token={token}
-                  roomId={roomId}
-                  onChanged={refreshRoomData}
-                />
-              )}
-            </ScrollArea>
-          </section>
-        </section>
+      <RoomLibrary
+        mobile={isMobile}
+        tab={tab}
+        onTabChange={setTab}
+        token={token}
+        roomId={roomId}
+        queuedKeys={queuedKeys}
+        queue={queueQuery.data}
+        history={historyQuery.data}
+        trending={trendingQuery.data}
+        playlists={playlists}
+        playlistMap={playlistMap}
+        qqMusicEnabled={config.qq_music.enabled}
+        notice={trackNotice}
+        onChanged={refreshRoomData}
+      />
 
-        <aside className="sideColumn glassPanel">
-          <SegmentedTabs
-            label="队列视图"
-            value={queueTab}
-            onChange={(value) => setQueueTab(value as QueueTab)}
-            items={[
-              { value: "queue", label: `队列${queuedKeys.size ? ` ${queuedKeys.size}` : ""}`, icon: <ListMusic /> },
-              { value: "history", label: "历史", icon: <History /> },
-            ]}
-          />
-          <ScrollArea className="sideScroll">
-            <QueueTabs
-              value={queueTab}
-              onChange={setQueueTab}
-              queue={queueQuery.data || []}
-              history={historyQuery.data || []}
-              queuedKeys={queuedKeys}
-              token={token}
-              roomId={roomId}
-              onChanged={refreshRoomData}
-              compact
-            />
-          </ScrollArea>
-        </aside>
-      </main>
-
-      {isMobile ? <MiniPlayer audio={audio} onOpen={() => setActiveOverlay("player")} /> : <NowPlayingDock audio={audio} />}
+      {isMobile ? <MiniPlayer {...player} onOpen={() => setActiveOverlay("player")} /> : <NowPlayingDock {...player} />}
 
       {isMobile && <nav className="mobileNav" aria-label="主要内容">
-        <SegmentedTabs label="主要内容" value={tab} items={libraryTabs.map((item) => ({ ...item, label: item.value === "queue" ? "队列" : item.label }))} onChange={(value) => setTab(value as Tab)} />
+        <LibraryTabs tab={tab} onTabChange={setTab} mobile withQueue />
       </nav>}
 
-      {activeOverlay === "player" && <PlayerSheet audio={audio} onClose={() => setActiveOverlay(null)} />}
+      {isMobile && activeOverlay === "player" && <PlayerSheet {...player} onClose={() => setActiveOverlay(null)} />}
 
       {activeOverlay === "search" && (
         <SearchOverlay

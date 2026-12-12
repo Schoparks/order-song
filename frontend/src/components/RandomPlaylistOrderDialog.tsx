@@ -74,7 +74,7 @@ export function RandomPlaylistOrderDialog({
         </div>
         <div className="randomRangeLabels">
           <span>1 {unitLabel}</span>
-          <span>全部</span>
+          <span>{maxCount} {unitLabel}</span>
         </div>
         <div className="randomCountRow">
           <Slider label="随机点歌数量" min={1} max={maxCount} value={count} onChange={updateCount} disabled={busy || maxCount <= 1} />
@@ -83,6 +83,7 @@ export function RandomPlaylistOrderDialog({
               ref={countInputRef}
               className="w-full songField randomCountInput"
               type="number"
+              aria-label="输入点歌数量"
               inputMode="numeric"
               min={1}
               max={maxCount}
@@ -105,20 +106,22 @@ export function RandomPlaylistOrderDialog({
               }}
             />
           ) : (
-            <GlassButton
+            <button
               type="button"
               className="randomCountValue"
               title="双击输入数量"
+              disabled={busy}
               onDoubleClick={() => setEditing(true)}
+              onClick={(event) => { if (event.detail === 0) setEditing(true); }}
             >
               {count === maxCount ? "全部" : `${count} ${unitLabel}`}
-            </GlassButton>
+            </button>
           )}
         </div>
-        {error && <p className="hintText dangerHint">{error}</p>}
+        {error && <p className="actionError" role="alert">{error}</p>}
         <div className="dialogActions">
-          <GlassButton type="button" className="glassButton" onClick={onCancel} disabled={busy}>取消</GlassButton>
-          <GlassButton type="submit" material="tinted" className="primaryButton bg-[#007AFF] text-white" disabled={busy || itemCount < 1}><Shuffle />{busy ? "点歌中" : "点歌"}</GlassButton>
+          <button type="button" className="glassButton" onClick={onCancel} disabled={busy}>取消</button>
+          <GlassButton type="submit" material="tinted" className="primaryButton" disabled={busy || itemCount < 1}><Shuffle />{busy ? "点歌中" : "点歌"}</GlassButton>
         </div>
       </form>
     </CardDialog>

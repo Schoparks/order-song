@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { GlassDialog, GlassDialogContent, GlassDialogTitle } from "./liquid-glass/glass-dialog";
 import { GlassButton, GlassTabs } from "./glass";
+import { IconButton } from "./IconButton";
 import { ArrowUp, Music2, X } from "lucide-react";
 import { blurActiveElement, useDialogViewportLock } from "../hooks/useStableViewportHeight";
 import type { Track } from "../types";
@@ -28,7 +29,10 @@ export function ScrollArea({ children, className = "", resetKey }: { children: R
         {children}
       </div>
       {showTop && (
-        <GlassButton className="scrollTopButton" aria-label="返回列表顶部" onClick={() => ref.current?.scrollTo({ top: 0, behavior: "smooth" })}>
+        <GlassButton className="scrollTopButton" aria-label="返回列表顶部" title="返回列表顶部" onClick={() => ref.current?.scrollTo({
+          top: 0,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        })}>
           <ArrowUp />
         </GlassButton>
       )}
@@ -60,12 +64,14 @@ export function CardDialog({
   }
   return (
     <GlassDialog open dismissible={canDismiss} onOpenChange={(open) => { if (!open) closeDialog(); }}>
-      <GlassDialogContent className={`dialogCard ${className}`} aria-busy={busy || undefined}>
-        <div className="sheetHeader">
-          <GlassDialogTitle>{title}</GlassDialogTitle>
-          {dismissible && <GlassButton className="iconButton" aria-label={`关闭${title}`} onClick={closeDialog} disabled={busy}><X /></GlassButton>}
+      <GlassDialogContent tint={0.87} blur={18} dim={0.22} className={`dialogCard ${className}`} aria-busy={busy || undefined}>
+        <div className="dialogContent">
+          <div className="sheetHeader">
+            <GlassDialogTitle>{title}</GlassDialogTitle>
+            {dismissible && <IconButton label={`关闭${title}`} onClick={closeDialog} disabled={busy}><X /></IconButton>}
+          </div>
+          {children}
         </div>
-        {children}
       </GlassDialogContent>
     </GlassDialog>
   );
@@ -75,6 +81,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmText = "确认",
+  destructive = true,
   busy,
   onCancel,
   onConfirm,
@@ -82,6 +89,7 @@ export function ConfirmDialog({
   title: string;
   message: string;
   confirmText?: string;
+  destructive?: boolean;
   busy?: boolean;
   onCancel: () => void;
   onConfirm: () => void | Promise<void>;
@@ -108,14 +116,14 @@ export function ConfirmDialog({
       <p className="dialogMessage">{message}</p>
       {error && <p className="actionError" role="alert">{error}</p>}
       <div className="dialogActions">
-        <GlassButton className="glassButton" onClick={onCancel} disabled={isBusy}>取消</GlassButton>
-        <GlassButton material="tinted" className="bg-red-600 text-white dangerButton" onClick={() => { void handleConfirm(); }} disabled={isBusy}>{isBusy ? "处理中" : confirmText}</GlassButton>
+        <button type="button" className="glassButton" onClick={onCancel} disabled={isBusy}>取消</button>
+        <GlassButton material="tinted" className={destructive ? "dangerButton" : "primaryButton"} onClick={() => { void handleConfirm(); }} disabled={isBusy}>{isBusy ? "处理中" : confirmText}</GlassButton>
       </div>
     </CardDialog>
   );
 }
 
-export function trackCoverSrc(track: Track): string | null {
+export function trackCoverSrc(track: Pick<Track, "source" | "cover_url">): string | null {
   if (!track.cover_url) return null;
   if (track.source === "bilibili") {
     if (track.cover_url.startsWith("//")) return `https:${track.cover_url}`;
@@ -125,9 +133,9 @@ export function trackCoverSrc(track: Track): string | null {
 }
 
 export function TrackCover({ track }: { track: Track }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = trackCoverSrc(track);
-  if (!src || failed) return <div className="cover placeholder"><Music2 /></div>;
+  if (!src || src === failedSrc) return <div className="cover placeholder" aria-hidden="true"><Music2 /></div>;
   return (
     <img
       className="cover"
@@ -135,7 +143,8 @@ export function TrackCover({ track }: { track: Track }) {
       alt=""
       loading="lazy"
       referrerPolicy={track.source === "bilibili" ? "no-referrer" : undefined}
-      onError={() => setFailed(true)}
+      onLoad={() => setFailedSrc(null)}
+      onError={() => setFailedSrc(src)}
     />
   );
 }

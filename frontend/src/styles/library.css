@@ -1,0 +1,234 @@
+/* Content has one surface. Only controls change shape or tint on press. */
+.songList, .playlistList, .playlistDetail, .replacementResults .scrollArea {
+  container-type: inline-size;
+}
+
+.songList, .playlistList, .playlistDetail, .replacementResults, .pickerTrack {
+  --art: 48px;
+  --row-gap: 14px;
+  --row-inset: 8px;
+  --rank: 0px;
+}
+
+.songList.ranked { --rank: 28px; }
+
+.songRow, .playlistRow, .pickerTrack, .sectionToolbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--row-gap);
+  padding: 10px var(--row-inset);
+  border-radius: 14px;
+  transition: background-color .14s;
+}
+
+.songRow:not(:last-child)::after,
+.playlistRow:not(:last-child)::after,
+.unavailableTrackList .pickerTrack:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  height: 1px;
+  bottom: 0;
+  inset-inline: calc(var(--row-inset) + var(--rank) + var(--art) + var(--row-gap)) var(--row-inset);
+  background: var(--hairline-dark);
+  pointer-events: none;
+}
+
+@media (min-resolution: 2dppx) {
+  .songRow::after, .playlistRow::after, .pickerTrack::after { transform: scaleY(.5); }
+}
+
+.songRank {
+  flex: none;
+  width: var(--rank);
+  margin-inline-end: calc(-1 * var(--row-gap));
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranked > .songRow:nth-of-type(-n+3) .songRank { font-weight: 700; color: var(--accent); }
+
+:is(.songRow, .pickerTrack) .cover, .playlistCover {
+  flex: none;
+  width: var(--art);
+  height: var(--art);
+  border-radius: 9px;
+  object-fit: cover;
+  box-shadow: 0 0 0 .5px rgb(20 34 60 / 9%), 0 2px 4px rgb(20 34 60 / 5%);
+}
+
+.songInfo, .playlistEntry { flex: 1; min-width: 0; }
+.songInfo { display: grid; gap: 3px; }
+.songInfo strong, .playlistEntryTitle h4, .editableTitle h3 {
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 560;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.songMeta, .songStats, .playlistEntry > span:last-child, .editableTitle span {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.songMeta, .songStats { display: flex; align-items: center; white-space: nowrap; min-width: 0; }
+.songMeta { overflow: hidden; }
+.songMeta > span { flex: none; }
+.songMeta > .songArtist, .songMeta > .orderedBy {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.songMeta > span + span::before { content: "·"; padding-inline: .45em; }
+.songStats { gap: clamp(18px, 4cqi, 62px); text-align: right; font-variant-numeric: tabular-nums; }
+.songStats > span:last-child { min-width: 4ch; }
+.songInlineStat { display: none; }
+
+.rowActions, .toolbarActions { display: flex; align-items: center; flex: none; }
+.rowActions:empty { display: none; }
+.rowActionError { padding-inline: var(--row-inset); }
+.rowActions .iconButton svg, .sectionToolbar .iconButton svg, .libraryHeader .iconButton svg {
+  width: 20px;
+  height: 20px;
+}
+.toolbarActions .iconButton, .shuffleAction, .orderAction, .expandParts, .repairAction {
+  color: var(--accent);
+}
+.orderAction { position: relative; }
+.orderAction::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  opacity: .1;
+  transition: opacity .14s, scale .14s;
+}
+.orderAction.queued { color: var(--muted); opacity: 1; cursor: default; }
+.orderAction.queued::before { display: none; }
+.orderAction svg { width: 20px; height: 20px; stroke-width: 2.4; }
+.orderAction:enabled:active::before { opacity: .18; scale: .96; }
+.favoriteAction { color: var(--muted); }
+.favoriteAction[data-favorite="true"] { color: #e32e55; }
+
+.expandParts svg { transition: rotate .18s; }
+.expandParts[aria-expanded="true"] svg { rotate: 180deg; }
+.songPartsCard {
+  margin: 0 0 8px calc(var(--art) + var(--row-gap));
+  padding: 4px 10px;
+  border-radius: 18px;
+  background: rgb(56 89 130 / 4%);
+}
+.songPartsCard .songRow { --art: 40px; --row-inset: 4px; }
+
+.queueList .songRow { --art: 44px; --row-gap: 10px; }
+.queueList .songInfo strong { font-size: 15px; }
+.queueList .songMeta { font-size: 12px; }
+.queueArtwork { position: relative; flex: none; }
+.queueArtwork > svg {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  position: absolute;
+  inset: auto -4px -3px auto;
+  border-radius: 50%;
+  color: white;
+  background-color: var(--accent);
+  box-shadow: 0 0 0 2px #f4f9ff;
+  stroke-width: 2.4;
+}
+.queueCurrent { background: rgb(6 102 214 / 7%); }
+.queueCurrent .songInfo strong, .queuePosition { color: var(--accent); }
+.queuePosition { font-weight: 550; }
+.queueList .bumpButton { color: var(--muted); }
+.queueList :is(.bumpButton, .danger) svg { width: 18px; height: 18px; }
+
+.libraryHeader:has(.playlistBack) { justify-content: flex-start; column-gap: 0; }
+.libraryHeader:has(.playlistBack) .playlistToolbar { order: -1; margin-inline: -6px -3px; }
+.playlistRow { --art: 56px; }
+.playlistEntry {
+  position: relative;
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--art) minmax(0, 1fr);
+  column-gap: var(--row-gap);
+}
+.playlistCover {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  color: white;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 90% 90%, transparent 0 46%, rgb(255 255 255 / 18%) 47%, transparent 55%),
+    radial-gradient(ellipse at 4% 0, #fff6 0 5%, transparent 65%),
+    linear-gradient(145deg, var(--from), var(--to));
+  border-radius: 12px;
+}
+.playlistCover.tone0 { --from: #278a99; --to: #164b81; }
+.playlistCover.tone1 { --from: #f47c55; --to: #bf166a; }
+.playlistCover.tone2 { --from: #6176e9; --to: #502995; }
+.playlistCover.tone3 { --from: #f8b129; --to: #dd3e39; }
+.playlistCover.tone4 { --from: #4288ec; --to: #0c6585; }
+.playlistCover svg { width: 52%; height: 52%; filter: drop-shadow(0 1px 3px rgb(8 23 55 / 15%)); }
+.playlistEntryTitle { display: flex; gap: 4px; align-items: center; align-self: end; min-width: 0; }
+.playlistEntryTitle h4 { font-weight: 600; }
+.playlistEntry > span:last-child { align-self: start; margin-top: 3px; }
+.playlistEntryOpen { flex: none; color: var(--muted); }
+.playlistEntryOpen svg { width: 15px; height: 15px; }
+.playlistEntryOpen::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.playlistEntryOpen:focus-visible { outline: none; }
+.playlistEntryOpen:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sectionToolbar {
+  --art: 68px;
+  margin-bottom: 6px;
+  padding-block: 14px;
+}
+.editableTitle { display: flex; align-items: center; flex: 1; min-width: 0; }
+.editableTitle > div { min-width: 0; }
+.editableTitle h3 { font-size: 20px; font-weight: 650; }
+.titleEditButton { color: var(--muted); }
+.sectionToolbar .titleEditButton svg { width: 16px; height: 16px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .songRow:hover, .playlistRow:hover { background-color: rgb(6 102 214 / 4%); }
+  .queueCurrent:hover { background-color: rgb(6 102 214 / 10%); }
+  .orderAction:enabled:hover { background: transparent; }
+  .orderAction:enabled:hover::before { opacity: .17; }
+  .titleEditButton:hover, .playlistEntry:hover .playlistEntryOpen, .queueList .bumpButton:enabled:hover { color: var(--accent); }
+}
+
+@container (max-width: 520px) {
+  .songRow, .playlistRow, .sectionToolbar {
+    --row-gap: 10px;
+    --row-inset: 2px;
+    --art: 44px;
+    padding-block: 9px;
+  }
+  .ranked .songRow { --rank: 21px; --row-gap: 8px; }
+  .songRow .songInfo strong, .playlistEntryTitle h4 { font-size: 15px; }
+  .songMeta, .songRank { font-size: 12px; }
+  .songStats { display: none; }
+  .songInlineStat { display: inline; }
+  .songMeta > span + span::before { padding-inline: .25em; }
+  .songPartsCard { margin-inline: 0; padding-inline: 6px; }
+  .playlistRow, .sectionToolbar { --art: 48px; }
+  .editableTitle h3 { font-size: 17px; }
+}
+
+@container (max-width: 350px) {
+  .ranked .songRow { --rank: 20px; }
+  .songRow, .playlistRow, .sectionToolbar { --row-gap: 7px; --row-inset: 0px; }
+  .songMeta > span + span::before { padding-inline: .2em; }
+  .songMeta > .songArtist { min-width: 2em; }
+}

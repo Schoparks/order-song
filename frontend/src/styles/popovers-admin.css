@@ -1,212 +1,118 @@
-.popoverLayer {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  background: transparent;
+.popover[data-glass-host] {
+  inset: 80px max(16px, calc((100vw - 1512px) / 2)) auto auto;
+  width: min(356px, calc(100vw - 32px));
+  max-height: calc(var(--app-height) - 100px - var(--safe-bottom));
+  margin: 0;
 }
 
-.popover {
-  position: fixed;
-  top: 86px;
-  z-index: 31;
-  width: min(360px, calc(100vw - 24px));
-  border-radius: 28px;
-  padding: 14px;
-}
+.popoverContent { padding: 12px 20px 16px; }
 
-.accountPopover {
-  max-height: calc(100vh - 120px);
-  overflow: auto;
-}
-
-.membersPopover {
-  right: 18px;
-}
-
-.memberRow {
-  grid-template-columns: auto minmax(0, 1fr);
-  min-height: 46px;
-}
-
-.roomScene {
-  place-items: stretch;
-  align-content: start;
-  gap: 14px;
-}
-
-.roomHeader,
-.roomComposer {
-  width: min(980px, 100%);
-  margin: 0 auto;
-  border-radius: 30px;
-  padding: 18px;
-}
-
-.roomHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.roomHeaderActions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.eyebrow {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.roomComposer {
+.popoverContent .sheetHeader { margin-bottom: 8px; }
+.popoverContent .sheetHeader h2 { font-size: 18px; }
+.miniForm {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: end;
   gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--hairline-dark);
 }
-
-.roomGrid {
-  width: min(980px, 100%);
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+.miniForm + .miniForm { padding-top: 14px; }
+.miniForm .fieldLabel { grid-column: 1; }
+.miniForm .iconButton { color: var(--accent); background-color: rgb(6 102 214 / 9%); }
+.miniForm .iconButton:enabled:hover { background-color: rgb(6 102 214 / 16%); }
+.miniForm .iconButton svg { width: 20px; height: 20px; stroke-width: 2.4; }
+.accountSession {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-weight: 550;
+}
+.accountSession > span:nth-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popoverContent .hintText { margin-top: 10px; }
+.memberRow {
+  display: flex;
+  align-items: center;
   gap: 12px;
+  min-height: 54px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  padding-block: 6px;
 }
-
-.roomTile {
-  min-height: 132px;
-  border-radius: 28px;
-  padding: 18px;
-  display: grid;
-  justify-items: start;
-  align-content: center;
-  gap: 8px;
-  text-align: left;
-}
-
-.roomIndex {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.adminScene {
-  place-items: start center;
-  align-content: start;
-}
+.memberRow + .memberRow { border-top: 1px solid var(--hairline-dark); }
 
 .adminPanel {
   width: min(920px, 100%);
-  max-height: calc(100vh - 48px);
-  overflow: auto;
-  border-radius: 32px;
-  padding: 20px;
+  margin-inline: auto;
+  padding-top: 8px;
 }
 
-.adminList {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.adminSectionTabs {
-  width: 100%;
-  margin: 4px 0 18px;
-}
-
-.adminSection h2 {
-  margin-top: 0;
-}
-
-.adminPagination {
+.adminHeader, .adminActions, .adminIdentity, .adminMemberChips, .adminPagination {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 10px;
-  margin: -6px 0 18px;
 }
 
-.adminPagination span {
-  min-width: 72px;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
-}
-
+.adminHeader { gap: 16px; }
+.adminHeader .iconButton svg, .adminPagination .iconButton svg { width: 21px; height: 21px; }
+.adminPanel .hintText { margin-block: 12px; }
+.adminSectionTabs { margin-block: 24px 16px; }
+.adminList { padding-inline: 20px; border-radius: 26px; }
+.adminList:empty { display: none; }
 .adminRow {
-  grid-template-columns: minmax(0, 1fr) auto;
-  min-height: 48px;
-}
-
-.userAdminRow {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-}
-
-.adminPrimaryText,
-.adminRoomInfo strong {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 700;
-}
-
-.adminMeta,
-.adminRoomInfo span {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.adminActions,
-.adminMemberChips {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.adminRoomRow {
-  grid-template-columns: minmax(180px, 1fr) minmax(220px, auto) auto;
-  align-items: start;
-}
-
-.adminRoomInfo {
-  min-width: 0;
   display: grid;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 74px;
+  gap: 12px;
+  align-items: center;
+  padding-block: 12px;
 }
 
+.adminRow + .adminRow { border-top: 1px solid var(--hairline-dark); }
+.adminIdentity, .adminIdentity > div, .adminRoomInfo { min-width: 0; }
+.adminIdentity > div, .adminRoomInfo { display: grid; gap: 2px; }
+.adminPrimaryText, .adminRoomInfo strong { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.adminMeta, .adminRoomInfo > span, .adminPagination span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.adminActions { gap: 4px; color: var(--accent); }
+.adminActions .iconButton:not(.dangerIconButton) { color: inherit; }
+.adminActions .iconButton svg { width: 19px; height: 19px; }
+.adminRoomRow { grid-template-columns: minmax(190px,1fr) minmax(0, 2fr) auto; }
+.adminMemberChips { gap: 6px; flex-wrap: wrap; justify-content: end; }
 .memberChip {
-  max-width: 180px;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid rgba(255, 255, 255, 0.68);
-  border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.44);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.74), 0 8px 18px rgba(49, 67, 83, 0.08);
+  gap: 7px;
+  min-height: 44px;
+  max-width: 100%;
+  padding-inline: 12px;
+  border-radius: 999px;
+  background: rgb(40 64 95 / 6%);
+  font-size: 14px;
 }
 
-.memberChip span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.memberChip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.memberChip svg { width: 18px; height: 18px; }
+.memberChip svg:last-child { color: var(--danger); }
+.memberChip:hover { background-color: rgb(203 41 56 / 8%); }
+.adminPagination { justify-content: center; margin-block: 18px; }
+.adminPagination .iconButton { background-color: var(--surface-panel); }
+.adminPagination span { min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 620px) {
+  .adminHeader h1 { font-size: 26px; }
+  .adminSectionTabs { width: 100%; margin-block: 16px; }
+  .adminList { padding-inline: 14px; }
+  .adminRow { gap: 4px; }
+  .adminActions { gap: 0; }
+  .adminRoomRow { grid-template-columns: minmax(0, 1fr) auto; }
+  .adminRoomRow > .dangerIconButton { grid-column: 2; grid-row: 1; }
+  .adminMemberChips { grid-column: 1 / -1; justify-content: start; }
+  .adminPagination { flex-wrap: wrap; gap: 6px; }
+  .popover[data-glass-host] { top: 64px; max-height: calc(var(--app-height) - 80px - var(--safe-bottom)); }
 }
 
-.memberChip svg {
-  flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-}
-
-.memberChip svg:last-child {
-  width: 14px;
-  height: 14px;
-  color: var(--danger);
+@media (max-width: 360px) {
+  .adminIdentity { gap: 7px; }
+  .adminIdentity .initialAvatar { width: 30px; height: 30px; font-size: 13px; }
 }

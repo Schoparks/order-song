@@ -1,0 +1,104 @@
+.topBar, .roomIdentity, .topActions, .roomConnection, .avatarStackButton, .avatarStack, .roomMenuUser {
+  display: flex;
+  align-items: center;
+}
+
+.topBar {
+  min-width: 0;
+  min-height: 56px;
+  padding-inline: 8px 4px;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.roomIdentity { gap: 14px; min-width: 0; }
+
+.roomIdentity h1 {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 690;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+}
+
+.roomConnection { flex: none; gap: 6px; color: var(--muted); font-size: 13px; }
+.connectionDot { width: 8px; height: 8px; background: #c77914; border-radius: 50%; }
+.connected .connectionDot { background: #128650; }
+.offline .connectionDot { background: var(--danger); }
+.topActions { gap: 12px; }
+.avatarStackButton {
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.avatarStackButton:hover, .avatarStackButton.active { background-color: var(--surface); }
+.initialAvatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: white;
+  background: linear-gradient(150deg, #2488af, #256483);
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.initialAvatar.tone1 { background: linear-gradient(150deg, #51a381, #2b7856); }
+.initialAvatar.tone2 { background: linear-gradient(150deg, #9a77cb, #7343ac); }
+.initialAvatar.tone3 { background: linear-gradient(150deg, #de7682, #a94350); }
+.initialAvatar.tone4 { background: linear-gradient(150deg, #668eea, #3659aa); }
+.initialAvatar.tone5 { background: linear-gradient(150deg, #e39757, #ab5a13); }
+.initialAvatar.small { width: 28px; height: 28px; font-size: 12px; }
+.avatarStack .initialAvatar { box-shadow: 0 0 0 1.5px #f7faff; }
+.avatarStack .initialAvatar + .initialAvatar { margin-left: -6px; }
+.topBar .initialAvatar.small { width: 32px; height: 32px; font-size: 13px; }
+
+.topBar :is(.searchButton, .roomMenuTrigger) {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--text);
+  border-color: var(--hairline);
+  box-shadow: 0 2px 8px rgb(40 64 95 / 7%);
+}
+
+.topBar .searchButton svg { width: 20px; height: 20px; }
+.topBar .roomMenuTrigger svg { width: 21px; height: 21px; }
+.songMenu { width: min(246px, calc(100vw - 24px)); }
+.songMenu [role="menuitem"] { min-height: 44px; }
+.songMenu [role="menuitem"] small { margin-left: auto; }
+.roomMenuUser { gap: 10px; margin: 0 6px 5px; padding: 8px 6px 13px; border-bottom: 1px solid var(--hairline-dark); }
+.roomMenuUser > span:last-child { min-width: 0; display: grid; }
+.roomMenuUser small { color: var(--muted); }
+.roomMenuUser strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+@media (max-width: 760px) {
+  .avatarStackButton .initialAvatar:nth-child(n+3) { display: none; }
+  .topActions { gap: 8px; }
+}
+
+@media (max-width: 620px) {
+  .topBar { min-height: 44px; gap: 8px; padding-inline: 6px 0; }
+  .roomIdentity { gap: 8px; }
+  .roomIdentity h1 { font-size: 21px; }
+  .roomConnection { font-size: 12px; }
+  .roomConnection.connected > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .avatarStackButton { display: none; }
+}

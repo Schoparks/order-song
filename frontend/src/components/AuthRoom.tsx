@@ -1,20 +1,22 @@
 import { GlassButton, GlassInput } from "./glass";
 import { useState, type RefObject } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { LogOut, MoreHorizontal, Music2, Plus, Search, Settings, ShieldCheck, UsersRound } from "lucide-react";
+import { AudioLines, ChevronRight, LoaderCircle, LockKeyhole, LogOut, MoreHorizontal, Pause, Plus, Search, Settings, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { api } from "../lib/api";
 import { beginMobileKeyboardDismissal, settleMobileViewportBeforeRouteChange } from "../hooks/useStableViewportHeight";
 import { GlassMenu, GlassMenuTrigger, GlassMenuContent, GlassMenuItem } from "./liquid-glass/glass-menu";
-import { GlassBadge } from "./liquid-glass/glass-badge";
+import { MusicMark, Soundscape } from "./MusicArtwork";
+import { IconButton } from "./IconButton";
+import { Input } from "@ui-sdk/react/input";
 import type { LoginOut, Room, UserPublic } from "../types";
-import { EmptyState } from "./common";
+import { EmptyState, trackCoverSrc } from "./common";
 
 export function avatarTone(value: string): number {
   return Array.from(value).reduce((total, char) => total + char.charCodeAt(0), 0) % 6;
 }
 
 export function InitialAvatar({ name, small = false }: { name: string; small?: boolean }) {
-  return <span className={`initialAvatar tone${avatarTone(name)} ${small ? "small" : ""}`} aria-hidden="true">{name.trim().slice(0, 1).toUpperCase() || "?"}</span>;
+  return <span className={`initialAvatar tone${avatarTone(name)} ${small ? "small" : ""}`} aria-hidden="true">{Array.from(name.trim())[0]?.toUpperCase() || "?"}</span>;
 }
 
 export function AuthView({
@@ -31,7 +33,11 @@ export function AuthView({
   const [busy, setBusy] = useState<"login" | "register" | null>(null);
 
   async function submit(kind: "login" | "register") {
-    if (!username.trim() || !password) return;
+    if (busy) return;
+    if (!username.trim() || !password) {
+      onHint("请输入用户名和密码");
+      return;
+    }
     beginMobileKeyboardDismissal();
     setBusy(kind);
     onHint("");
@@ -56,22 +62,46 @@ export function AuthView({
 
   return (
     <main className="authScene">
+      <Soundscape />
       <form className="signInForm" onSubmit={(event) => { event.preventDefault(); void submit("login"); }}>
-        <div aria-hidden="true" className="signInGrid" />
-        <header><Music2 aria-hidden="true" /><h1>order-song</h1></header>
+        <header><MusicMark /><h1>order-song</h1></header>
         <div className="signInFields">
-          <label htmlFor="sign-in-user">用户名</label>
-          <GlassInput id="sign-in-user" size="lg" className="w-full" clearable={false} value={username} onValueChange={setUsername} placeholder="请输入用户名" autoComplete="username" />
-          <label htmlFor="sign-in-password">密码</label>
-          <GlassInput id="sign-in-password" size="lg" className="w-full" clearable={false} type="password" value={password} onValueChange={setPassword} placeholder="请输入密码" autoComplete="current-password" />
-        </div>
-        <div className="signInActions">
-          <GlassButton size="lg" type="submit" material="tinted" className="bg-[#007AFF] text-white" disabled={!!busy}>{busy === "login" ? "登录中" : "登录"}</GlassButton>
-          <GlassButton size="lg" disabled={!!busy} onClick={() => submit("register")}>{busy === "register" ? "注册中" : "注册"}</GlassButton>
+          <label>
+            <UserRound aria-hidden="true" />
+            <Input id="sign-in-user" aria-label="用户名" value={username} onValueChange={setUsername} placeholder="用户名" autoComplete="username" />
+          </label>
+          <label>
+            <LockKeyhole aria-hidden="true" />
+            <Input id="sign-in-password" type="password" aria-label="密码" value={password} onValueChange={setPassword} placeholder="密码" autoComplete="current-password" />
+          </label>
         </div>
         {hint && <p className="hintText" role="status">{hint}</p>}
+        <div className="signInActions">
+          <GlassButton className="primaryButton" size="lg" type="submit" material="tinted" disabled={!!busy}>
+            {busy === "login" ? "登录中…" : "登录"}
+          </GlassButton>
+          <button type="button" disabled={!!busy} onClick={() => submit("register")}>{busy === "register" ? "注册中…" : "注册"}</button>
+        </div>
       </form>
     </main>
+  );
+}
+
+function RoomArtwork({ room }: { room: Room }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const track = room.now_playing;
+  const src = track && trackCoverSrc(track);
+  return (
+    <span className={`roomTileCover art${room.id % 5}`}>
+      {src && src !== failedSrc
+        ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onLoad={() => setFailedSrc(null)} onError={() => setFailedSrc(src)} />
+        : <span className="vinyl" aria-hidden="true" />}
+      {track && (
+        <span className="roomPlaybackState">
+          {track.is_playing ? <><AudioLines />播放中</> : <><Pause />已暂停</>}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -109,30 +139,37 @@ export function RoomView({
 
   return (
     <main className="roomScene">
-      <header className="roomHeader glassPanel">
-        <div>
-          <span className="eyebrow">欢迎回来</span>
-          <h1>{me?.username || "order-song"}</h1>
-        </div>
+      <header className="roomHeader">
+        <div className="roomBrand"><MusicMark />order-song</div>
         <div className="roomHeaderActions">
-          <GlassButton
+          {me?.is_admin && <IconButton label="管理端" onClick={onOpenAdmin}><ShieldCheck /></IconButton>}
+          <IconButton label="退出登录" onClick={onLogout}><LogOut /></IconButton>
+          <button
             ref={accountButtonRef}
-            className={`iconTextButton ${accountOpen ? "active" : ""}`}
+            className="accountButton"
+            aria-label="账户设置"
+            title="账户设置"
             aria-haspopup="dialog"
             aria-expanded={accountOpen}
             aria-controls="account-popover"
             onClick={onOpenAccount}
-          ><Settings />账户设置</GlassButton>
-          {me?.is_admin && <GlassButton className="iconTextButton" onClick={onOpenAdmin}><ShieldCheck />管理端</GlassButton>}
-          <GlassButton className="iconTextButton" onClick={onLogout}><LogOut />退出</GlassButton>
+          ><InitialAvatar name={me?.username || "?"} /><span>{me?.username}</span><Settings /></button>
         </div>
       </header>
-      <section className="roomComposer glassPanel">
-        <label className="fieldLabel"><span>房间名称（可为空）</span><GlassInput clearable={false} className="w-full songField" value={name} onValueChange={setName} placeholder="例如：周末歌房" /></label>
-        <GlassButton material="tinted" className="primaryButton bg-[#007AFF] text-white" onClick={() => createRoom.mutate()} disabled={createRoom.isPending}>
-          <Plus />{createRoom.isPending ? "创建中" : "创建并进入"}
-        </GlassButton>
-      </section>
+      <div className="roomToolbar">
+        <h1>点歌房</h1>
+        <form className="roomComposer" onSubmit={(event) => {
+          event.preventDefault();
+          if (!createRoom.isPending && joiningRoomId === null) createRoom.mutate();
+        }}>
+          <GlassInput clearable={false} className="w-full songField" aria-label="房间名称（可为空）" value={name} onValueChange={setName} placeholder="房间名称（选填）" />
+          <GlassButton type="submit" material="tinted" className="primaryButton createRoomButton"
+            title="创建并进入" aria-label={createRoom.isPending ? "创建中" : "创建并进入"}
+            aria-busy={createRoom.isPending} disabled={createRoom.isPending || joiningRoomId !== null}>
+            {createRoom.isPending ? <LoaderCircle className="busyIcon" /> : <Plus />}
+          </GlassButton>
+        </form>
+      </div>
       {(joinError || createRoom.error) && (
         <p className="actionError" role="alert">{joinError || (createRoom.error instanceof Error ? createRoom.error.message : "创建房间失败")}</p>
       )}
@@ -140,10 +177,10 @@ export function RoomView({
         {loading && <EmptyState title="正在加载房间" />}
         {!loading && !rooms.length && <EmptyState title="暂无房间" meta="创建一个房间开始点歌。" />}
         {rooms.map((room) => (
-          <GlassButton
+          <button
             key={room.id}
             className="roomTile glassPanel"
-            disabled={joiningRoomId !== null}
+            disabled={joiningRoomId !== null || createRoom.isPending}
             onClick={async () => {
               setJoinError("");
               setJoiningRoomId(room.id);
@@ -158,19 +195,20 @@ export function RoomView({
               }
             }}
           >
-            <div className="roomTileCover">
-              {room.now_playing?.cover_url
-                ? <img src={room.now_playing.cover_url} alt="" referrerPolicy="no-referrer" />
-                : <Music2 />}
-              <GlassBadge className={`roomPlaybackState ${room.now_playing?.is_playing ? "playing" : ""}`}>{room.now_playing ? (room.now_playing.is_playing ? "播放中" : "已暂停") : "等待开场"}</GlassBadge>
-            </div>
-            <div className="roomTileBody">
-              <span className="roomIndex">#{room.id}</span>
-              <strong>{joiningRoomId === room.id ? "加入中…" : room.name}</strong>
+            <RoomArtwork room={room} />
+            <span className="roomTileBody">
+              <span className="roomTileHeading">
+                <strong>{joiningRoomId === room.id ? "加入中…" : room.name}</strong>
+                <span className="roomIndex">#{room.id}</span>
+              </span>
               <span className="roomNowPlaying">{room.now_playing ? `${room.now_playing.title}${room.now_playing.artist ? ` · ${room.now_playing.artist}` : ""}` : "还没有人点歌"}</span>
-              <div className="roomMembers"><span className="avatarStack">{(room.member_names || []).slice(0, 4).map((name) => <InitialAvatar key={name} name={name} small />)}</span><span>{room.member_count || 0} 人</span></div>
-            </div>
-          </GlassButton>
+              <span className="roomMembers">
+                <span className="avatarStack">{room.member_names?.slice(0, 4).map((name) => <InitialAvatar key={name} name={name} small />)}</span>
+                {room.member_count || 0} 人
+                <ChevronRight />
+              </span>
+            </span>
+          </button>
         ))}
       </section>
     </main>
@@ -207,26 +245,30 @@ export function TopBar({
   onLeaveRequest: () => void;
 }) {
   return (
-    <header className="topBar glassPanel">
+    <header className="topBar">
       <div className="roomIdentity">
-        <div><span className={`connectionDot ${connectionState}`} /><span className="eyebrow">{connectionState === "connected" ? "已连接" : connectionState === "offline" ? "离线" : "重连中"}</span></div>
-        <strong>{roomName}</strong>
+        <h1 title={roomName}>{roomName}</h1>
+        <span className={`roomConnection ${connectionState}`} role="status">
+          <span className="connectionDot" />
+          <span>{connectionState === "connected" ? "已连接" : connectionState === "offline" ? "离线" : "重连中"}</span>
+        </span>
       </div>
       <div className="topActions">
-        <GlassButton className={`avatarStackButton ${membersOpen ? "active" : ""}`} aria-label={`查看 ${members.length} 位房间成员`} aria-haspopup="dialog" aria-controls="members-popover" aria-expanded={membersOpen} onClick={onToggleMembers}>
+        <button className={`avatarStackButton ${membersOpen ? "active" : ""}`} title="房间成员" aria-label={`查看 ${members.length} 位房间成员`} aria-haspopup="dialog" aria-controls="members-popover" aria-expanded={membersOpen} onClick={onToggleMembers}>
           <span className="avatarStack">{members.slice(0, 4).map((member) => <InitialAvatar key={member.id} name={member.username} small />)}</span>
           <span className="memberCount">{members.length}</span>
-        </GlassButton>
+        </button>
         <GlassButton
-          className="pillButton searchButton"
+          className="iconButton searchButton"
+          title="搜索歌曲"
           aria-label="搜索歌曲"
           aria-haspopup="dialog"
           aria-expanded={searchOpen}
           aria-controls="search-overlay"
           onClick={onSearch}
-        ><Search /><span>搜索</span></GlassButton>
+        ><Search /></GlassButton>
         <GlassMenu open={roomMenuOpen} onOpenChange={onRoomMenuChange}>
-          <GlassMenuTrigger ref={roomMenuButtonRef} className="w-12 px-0" aria-label="房间与账户菜单"><MoreHorizontal /></GlassMenuTrigger>
+          <GlassMenuTrigger ref={roomMenuButtonRef} data-glass-fill="" className="roomMenuTrigger" aria-label="房间与账户菜单" title="房间与账户菜单"><MoreHorizontal /></GlassMenuTrigger>
           <GlassMenuContent align="end" className="songMenu" aria-label="房间与账户菜单">
             <div data-glass-item="" className="roomMenuUser"><InitialAvatar name={username} /><span><strong>{username}</strong><small>当前账户</small></span></div>
             <GlassMenuItem onSelect={onToggleMembers}><UsersRound />房间成员 <small>{members.length}</small></GlassMenuItem>

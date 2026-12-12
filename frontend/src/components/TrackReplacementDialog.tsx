@@ -1,14 +1,14 @@
-import { GlassButton, GlassCard, GlassInput } from "./glass";
+import { GlassButton, GlassInput } from "./glass";
 import { useEffect, useRef, useState } from "react";
-import { Check, ListMusic, Search } from "lucide-react";
+import { Check, ChevronDown, Circle, CircleCheck, Search } from "lucide-react";
+import { IconButton } from "./IconButton";
 import { api } from "../lib/api";
 import { trackKey, trackPayload } from "../lib/track";
-import { formatTime } from "../lib/time";
+import { SearchSubmit, SourceFilters, type SearchSource } from "./SearchOverlay";
+import { TrackSummary } from "./TrackDetails";
 import type { Track } from "../types";
-import { CardDialog, EmptyState, ScrollArea, SegmentedTabs, TrackCover } from "./common";
+import { CardDialog, EmptyState, ScrollArea, TrackCover } from "./common";
 import { unavailableTrackFromError } from "./TrackAvailability";
-
-type SearchSource = "all" | "bilibili" | "netease" | "qq";
 
 export function TrackReplacementDialog({ track, token, qqMusicEnabled, onClose, onReplaced }: {
   track: Track; token: string; qqMusicEnabled: boolean; onClose: () => void; onReplaced: (message: string) => void;
@@ -66,24 +66,38 @@ export function TrackReplacementDialog({ track, token, qqMusicEnabled, onClose, 
   }
 
   return <CardDialog title="重新搜索" className="replacementDialog" onClose={onClose} busy={replacing}>
-    <p className="dialogMessage">选择一首歌曲，替换你所有歌单中的“{track.title}”。</p>
-    <form onSubmit={(event) => { event.preventDefault(); void search(); }}>
-      <label className="fieldLabel searchFieldLabel" htmlFor="replacement-search">搜索歌曲</label>
-      <div className="searchInputWrap"><Search /><GlassInput clearable={false} className="w-full songField" id="replacement-search" data-dialog-autofocus value={query} onValueChange={setQuery} disabled={replacing} placeholder="歌曲、歌手、BV 号或 B 站标题" /><GlassButton type="submit" material="tinted" className="primaryButton bg-[#007AFF] text-white" disabled={searching || replacing || !query.trim()}>{searching ? "搜索中" : "搜索"}</GlassButton></div>
+    <p className="dialogMessage">{submitted
+      ? `选中的歌曲会替换你所有歌单中的“${track.title}”。`
+      : "可直接搜索原歌名，也可以修改关键词。"}</p>
+    <form className="songSearchForm" role="search" onSubmit={(event) => { event.preventDefault(); void search(); }}>
+      <GlassInput clearable={false} className="w-full songField" start={<Search aria-hidden="true" />}
+        id="replacement-search" data-dialog-autofocus value={query} onValueChange={setQuery}
+        disabled={replacing} aria-label="搜索歌曲" placeholder="歌曲、歌手或 BV 号" enterKeyHint="search" />
+      <SearchSubmit busy={searching} disabled={replacing || !query.trim()} />
     </form>
-    <SegmentedTabs className="replacementSources" label="搜索来源" value={source} items={[{ value: "all", label: "全部" }, { value: "bilibili", label: "B站" }, { value: "netease", label: "网易云" }, ...(qqMusicEnabled ? [{ value: "qq", label: "QQ音乐" }] : [])]} onChange={(value) => {
+    <SourceFilters source={source} qqMusicEnabled={qqMusicEnabled} onChange={(next) => {
       if (replacing) return;
-      const next = value as SearchSource;
       setSource(next);
       if (submitted) void search(next, submitted);
     }} />
     {error && <p className="actionError" role="alert">{error}</p>}
-    <ScrollArea className="replacementResults" resetKey={`${submitted}:${source}`}>
-      {searching ? <EmptyState title="搜索中…" /> : results.length ? results.map((result) => <ReplacementResult key={trackKey(result)} track={result} original={track} selected={selected} busy={replacing} onSelect={setSelected} />) : <EmptyState title={submitted ? "没有找到歌曲" : "输入歌名后点击搜索"} />}
-    </ScrollArea>
+    {submitted && (
+      <ScrollArea className="replacementResults" resetKey={`${submitted}:${source}`}>
+        {searching ? <p className="searchProgress" role="status">正在搜索…</p>
+          : results.length ? results.map((result) => (
+            <ReplacementResult key={trackKey(result)} track={result} original={track}
+              selected={selected} busy={replacing} onSelect={setSelected} />
+          )) : !error && <EmptyState title="没有找到歌曲" meta="换个关键词或来源试试。" />}
+      </ScrollArea>
+    )}
     <div className="replacementFooter">
       {selected && <p className="hintText" role="status">已选：{selected.title}</p>}
-      <div className="dialogActions"><GlassButton className="glassButton" onClick={onClose} disabled={replacing}>取消</GlassButton><GlassButton material="tinted" className="primaryButton bg-[#007AFF] text-white" disabled={!selected || replacing || searching} onClick={() => void replace()}><Check />{replacing ? "替换中…" : "替换所有歌单"}</GlassButton></div>
+      <div className="dialogActions">
+        <button type="button" className="glassButton" onClick={onClose} disabled={replacing}>取消</button>
+        <GlassButton material="tinted" className="primaryButton" disabled={!selected || replacing || searching} onClick={() => void replace()}>
+          <Check />{replacing ? "替换中…" : "替换所有歌单"}
+        </GlassButton>
+      </div>
     </div>
   </CardDialog>;
 }
@@ -97,10 +111,23 @@ function ReplacementResult({ track, original, selected, busy, onSelect }: {
   const unavailable = track.availability === "unavailable";
   const checked = selected && trackKey(track) === trackKey(selected);
   return <>
-    <GlassCard tint={0.45} role="article" className={`songRow replacementRow ${unavailable ? "songRowUnavailable" : ""}`}>
-      <TrackCover track={track} /><div className="songInfo"><strong>{track.title}</strong><span>{track.artist || "未知歌手"} · {track.source}{track.duration_ms ? ` · ${formatTime(track.duration_ms)}` : ""}</span>{unavailable && <span className="unavailableLabel">已失效</span>}</div>
-      {parts.length ? <GlassButton className="smallButton" aria-expanded={expanded} disabled={busy} onClick={() => setExpanded(!expanded)}><ListMusic />{expanded ? "收起" : `展开 ${parts.length} P`}</GlassButton> : <GlassButton className={`smallButton ${checked ? "active" : ""}`} aria-pressed={!!checked} disabled={busy || same || unavailable} onClick={() => onSelect(track)}>{checked ? "已选" : same ? "原歌曲" : unavailable ? "已失效" : "选择"}</GlassButton>}
-    </GlassCard>
-    {expanded && <GlassCard tint={0.45} className="songPartsCard">{parts.map((part) => <ReplacementResult key={trackKey(part)} track={part} original={original} selected={selected} busy={busy} onSelect={onSelect} />)}</GlassCard>}
+    <article className={`songRow replacementRow ${unavailable ? "songRowUnavailable" : ""}`}>
+      <TrackCover track={track} />
+      <TrackSummary track={track} partNumber={track.part_number ?? undefined} partCount={parts.length} />
+      {parts.length ? (
+        <IconButton label={expanded ? "收起合集" : "展开合集"} item={track.title} className="expandParts"
+          aria-expanded={expanded} disabled={busy} onClick={() => setExpanded(!expanded)}>
+          <ChevronDown />
+        </IconButton>
+      ) : same ? <span className="replacementOriginal">原歌曲</span> : !unavailable && (
+        <IconButton className="selectReplacement" label="选择" item={track.title}
+          aria-pressed={!!checked} disabled={busy} onClick={() => onSelect(track)}>
+          {checked ? <CircleCheck /> : <Circle />}
+        </IconButton>
+      )}
+    </article>
+    {expanded && <div className="songPartsCard">
+      {parts.map((part) => <ReplacementResult key={trackKey(part)} track={part} original={original} selected={selected} busy={busy} onSelect={onSelect} />)}
+    </div>}
   </>;
 }

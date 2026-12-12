@@ -1,175 +1,157 @@
-/* Layout shared by the Liquid Glass controls in the song room. */
+/* The lens is managed by GlassTabs, including its keyboard and drag states. */
 .songTabs {
   display: flex;
   width: max-content;
   max-width: 100%;
+  padding: 3px;
   gap: 2px;
+  background: rgb(44 71 110 / 7%);
 }
+
 .songTabs [role="radio"] {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 44px;
-  border: 0;
-  background: transparent;
+  padding-inline: 18px;
   color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
 }
-.songTabs [role="radio"][aria-checked="true"] { color: var(--text); }
-.songTabs.sourceFilters { width: 100%; max-width: 520px; }
-.songTabs.sourceFilters::after, .mobileNav::after { content: none; }
-.songTabs.libraryTabs { width: fit-content; }
-.mobileNav { grid-template-columns: 1fr; }
-.mobileNav .songTabs { width: 100%; align-self: stretch; }
-.songTabs [data-glass-highlight] { pointer-events: none; }
 
-.songField { min-width: 0; max-width: 100%; min-height: 44px; }
-.songField:focus-within { outline: 2px solid rgba(13, 100, 110, .55); outline-offset: 1px; }
-.songField.songField input {
+.songTabs [role="radio"][aria-checked="true"] { color: var(--text); font-weight: 600; }
+.songTabs [data-glass-highlight] {
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgb(19 44 72 / 12%), 0 0 0 .5px rgb(19 44 72 / 4%);
+}
+
+.songField {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  color: var(--text);
+  background: var(--surface-float);
+  border-color: var(--hairline-dark);
+  box-shadow: none;
+}
+
+.songField input {
   min-width: 0;
   width: 100%;
-  min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 0;
-  color: var(--text);
-  background: transparent;
-  box-shadow: none;
   outline: none;
+  font-weight: 400;
 }
-.songField.randomCountInput { width: 78px; }
+
+.songField input::placeholder { color: #677588; }
+.songField:focus-within { outline: 2px solid var(--accent); outline-offset: 0; }
 .songSlider { position: relative; min-width: 0; margin: 0; padding: 0; border: 0; }
 .songSlider:disabled { opacity: .5; }
-/* The slider has its accessible FieldLabel. The time and count are already next to it. */
-.songSlider [data-slot="field"] > div:first-child { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.songSlider [data-slot="field"] > div:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
 .songSlider [data-slot="slider-track"] { min-height: 44px; }
-/* Leave room inside the scrollport for the glass lens to swell on hover. */
-:is(.playlistList, .playlistDetail) > .sectionToolbar { padding-block-start: 12px; padding-inline: 12px; }
 
-.soundMenu { width: min(320px, calc(100vw - 24px)); }
-.soundSettings { display: grid; color: var(--text); }
-.soundSettings > .inline-flex { justify-content: space-between; min-height: 48px; }
-.soundSettings > .inline-flex label { flex: 1; justify-content: center; min-height: 44px; gap: 2px; }
-.soundSettings label > span:first-child, .soundVolumeLabel { color: var(--text); font-size: 14px; font-weight: 600; }
-.soundSettings label > span:nth-child(2) { color: var(--muted); line-height: 1.45; }
-.soundVolume {
-  display: grid; grid-template-columns: auto 44px minmax(0, 1fr) 4ch;
-  align-items: center; gap: 8px; padding-block: 8px; margin-block: 4px;
-  border-block: 1px solid var(--hairline-dark);
-}
-.soundVolumeValue { color: var(--muted); font-size: 13px; font-weight: 500; text-align: end; font-variant-numeric: tabular-nums; }
-button.soundMute { width: 44px; height: 44px; padding: 0; }
-.nowPlayingDock .soundToggle { width: 44px; height: 44px; }
-.nowPlayingDock .soundToggle svg { width: 19px; height: 19px; }
-.soundSettings [role="switch"]:focus-visible { outline: 2px solid var(--muted); outline-offset: 3px; box-shadow: none; }
-.songMenu { width: min(240px, calc(100vw - 24px)); }
-.songMenu [role="menuitem"] { min-height: 44px; }
-.checkRow { grid-template-columns: minmax(0, 1fr) auto; }
-.checkRow label { min-width: 0; overflow-wrap: anywhere; }
-.dialogCard[data-glass-host] {
-  overflow: auto !important;
-  width: min(520px, calc(100vw - 32px));
-}
-.dialogCard .sheetHeader { justify-content: space-between; }
-[data-glass-host].authCard::before, [data-glass-host].glassPanel::before { content: none; }
-.glassPanel > .pointer-events-none.absolute { position: absolute; }
-button[data-glass-host]:focus-visible, .songTabs [role="radio"]:focus-visible {
-  outline: 2px solid #397783;
-  outline-offset: 1px;
-}
-
-.roomTile[data-glass-host] { height: auto; white-space: normal; }
-@media (max-width: 620px) {
-  .songTabs.libraryTabs { display: none; }
-  .songTabs [role="radio"] { padding-inline: 8px; }
-  .songField.songField input { font-size: 16px; }
-}
-
-/* The renderer extends its canvas past the host to draw the rim and shadow.
-   Non-scrolling panels must not scroll that overscan into view on focus. */
-.authCard, .roomTile, .roomComposer, .topBar, .roomHeader, .miniPlayer,
-.nowPlayingDock, .libraryPanel, .sideColumn { overflow: clip; }
-
-:root {
-  --text: #142e34;
-  --muted: #49646a;
-  --accent: #187a82;
-  --accent-2: #62794d;
-  --hairline-dark: rgb(42 83 84 / 15%);
-  --surface-float: #edf6f2;
+/* On a nested dialog the first painted ancestor can be a dark scrim. Give
+   GlassLayer the pane's own light tint instead of sampling that ancestor.
+   This targets only dialog hosts, not the coloured action buttons. */
+[data-glass-host][data-glass-skip] {
+  --glass-tint: #fbfdff;
   color: var(--text);
-  background: #e3efeb;
 }
-body {
-  background:
-    radial-gradient(circle at 8% 12%, rgba(108, 197, 196, 0.60), transparent 53%),
-    radial-gradient(circle at 92% 8%, rgba(186, 206, 126, 0.56), transparent 49%),
-    radial-gradient(circle at 68% 92%, rgba(132, 163, 209, 0.49), transparent 55%),
-    linear-gradient(132deg, #f5fafb 0%, #e8f2f2 42%, #f0f4e9 72%, #ebf0f7 100%);
-}
-.signInForm { position: relative; isolation: isolate; width: min(100%, 344px); }
-.signInGrid {
-  position: absolute; z-index: -1; pointer-events: none;
-  inset: -44px max(-64px, calc((100% - 100vw) / 2));
-  background-image: linear-gradient(#10101412 1px, transparent 1px), linear-gradient(90deg, #10101412 1px, transparent 1px);
-  background-size: 40px 40px;
-  mask-image: radial-gradient(ellipse, #000 15%, transparent 72%);
-}
-.signInForm header { display: flex; gap: 12px; align-items: center; margin-bottom: 28px; }
-.signInForm header svg { width: 30px; height: 30px; }
-.signInForm h1 { margin: 0; font-size: 32px; font-weight: 650; letter-spacing: -.045em; line-height: 1.1; }
-.signInFields { display: grid; gap: 7px; }
-.signInFields label { margin-left: 16px; font-size: 14px; font-weight: 500; }
-.signInFields label:not(:first-child) { margin-top: 8px; }
-.signInActions { display: flex; gap: 8px; margin-top: 24px; }
-.signInActions button { flex: 1; }
-.signInForm .hintText { margin-top: 12px; }
-.glassPanel:not([data-glass-host]), .localSoundCard {
-  background: linear-gradient(135deg, rgb(255 255 255 / 32%), rgb(255 255 255 / 12%));
-  border: 1px solid rgb(255 255 255 / 65%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 42%), 0 10px 30px rgb(35 69 73 / 7%);
-  backdrop-filter: none;
-}
-.glassPanel::before { content: none; }
-[data-glass-host] { background-image: none; }
-button[data-glass-host]:not([data-glass-ready]), .songField:not([data-glass-ready]) { box-shadow: none; }
-.iconButton[data-glass-host], .transportButton[data-glass-host] { padding-inline: 0; }
-button[data-glass-host]:hover { transform: none; }
-.roomTile[data-glass-host] { display: grid; padding: 0; border-radius: 24px; justify-content: stretch; }
-.roomTileCover { background: linear-gradient(125deg, #a1d1ca, #d9dfaf); }
-.roomTileCover > svg { color: #406e6d; }
-.roomTileCover .roomPlaybackState { position: absolute; }
-.miniPlayerMain[data-glass-host] { height: auto; min-width: 0; white-space: normal; justify-content: flex-start; }
-.npAmbient.fallback {
-  inset: 0; width: 100%; height: 100%; opacity: 1; filter: none;
-  background: linear-gradient(110deg, rgb(127 194 183 / 48%), rgb(208 221 169 / 38%) 48%, rgb(160 188 211 / 30%));
-}
-.cover.placeholder { background: linear-gradient(140deg, #a2cfc4, #729c9c); color: #204e51; }
-.emptyState { background: transparent; border: 0; box-shadow: none; }
-.roomTileBody { text-align: left; }
 
-.signInFields [data-glass-host]:has(:focus-visible), .songField:has(:focus-visible) { outline: 2px solid #7395c2; outline-offset: 1px; }
-.searchSheet[data-glass-host] {
-  display: grid; grid-template-rows: auto minmax(0,1fr);
-  width: min(900px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px));
-  overflow: clip !important;
+/* GlassPopup reads its trigger's fill for both the menu and its anchor.
+   Keep that fill stable when the renderer briefly removes data-glass-ready. */
+[data-glass-host][data-glass-fill]:not([data-glass-ready]) {
+  background-color: var(--surface-panel);
 }
-.dialogCard.replacementDialog { width: min(900px, calc(100vw - 32px)); }
-.popover[data-glass-host] {
-  left: auto; bottom: auto; top: 86px; right: 18px; margin: 0;
-  width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 108px); overflow: auto !important;
+
+[data-glass-host][data-glass-skip]:not([data-glass-ready]),
+[data-glass-popup][data-glass-skip][data-glass-off] {
+  color: var(--text);
+  background-color: var(--surface-float);
 }
-.playerSheet[data-glass-host] {
-  top: auto; bottom: 0; margin: 0; width: 100%; max-height: var(--app-height);
-  border-radius: 32px 32px 0 0; overflow: auto !important;
-  padding-bottom: calc(20px + var(--safe-bottom));
+
+.dialogCard[data-glass-host], .popover[data-glass-host] {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(var(--app-height) - 32px);
+  padding: 0;
+  border-radius: 30px;
+  color: var(--text);
+  gap: 14px;
 }
+
+/* Scroll inside the fixed glass. Scrolling the host moves its oversize canvas. */
+.dialogContent, .popoverContent {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  border-radius: inherit;
+}
+
+.dialogContent {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  padding: 18px 22px 22px;
+}
+
+.sheetHeader {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheetHeader :is(h2,h3) {
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.24;
+  letter-spacing: -.015em;
+  overflow-wrap: anywhere;
+}
+
+.sheetHeader .iconButton {
+  margin-inline-end: -6px;
+  color: var(--muted);
+}
+
+.sheetHeader .iconButton svg { width: 20px; height: 20px; }
+.dialogMessage { line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
+.dialogForm { display: grid; gap: 14px; }
+.dialogActions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: end; margin-top: 6px; }
+.dialogActions button { flex: 1 0 auto; font-size: 15px; }
+
 @media (max-width: 620px) {
-  .searchSheet[data-glass-host] { width: 100%; height: var(--app-height); max-height: var(--app-height); }
+  .songTabs [role="radio"] { padding-inline: 9px; }
+  .dialogContent { padding: 14px 16px 18px; }
+  .dialogActions { gap: 8px; }
+  .dialogActions button { padding-inline: 12px; }
 }
 
-/* These three controls draw their entire face on canvas. Keep their value visible
-   before the first render and on devices that cannot create a WebGL2 context. */
+/* The kit clears its fallback paint when a canvas is ready. For solid panels only,
+   cover that canvas without hiding the slider, switch or selection lens inside. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-glass-host][data-glass-skip]:is(.dialogCard, .popover, .searchSheet, .playerSheet), [data-glass-popup][data-glass-skip] {
+    color: var(--text);
+    background: var(--surface-float) !important;
+    border: 1px solid var(--hairline) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: var(--shadow) !important;
+  }
+  [data-glass-host][data-glass-skip] > canvas, [data-glass-popup] > canvas { opacity: 0; }
+}
+
+/* Keep the value visible before the first render or without WebGL2. */
 .songSlider [data-slot="slider-track"]:has(canvas:not([width])) {
-  background: linear-gradient(to right, #3291ff var(--slider-fill), #c6c5c9 var(--slider-fill)) center / 100% 4px no-repeat;
+  background: linear-gradient(to right, var(--accent) var(--slider-fill), #c6c5c9 var(--slider-fill)) center / 100% 4px no-repeat;
 }
 .songSlider [data-slot="slider-track"]:has(canvas:not([width]))::after {
   content: ""; position: absolute; top: 50%; left: clamp(8px, var(--slider-fill), calc(100% - 8px));
@@ -178,7 +160,7 @@ button[data-glass-host]:hover { transform: none; }
 :is([role="switch"], [role="checkbox"]):has(> canvas:not([width])) {
   background: #dadade; border: 1px solid #b3b3bc;
 }
-:is([role="switch"], [role="checkbox"])[aria-checked="true"]:has(> canvas:not([width])) { background: #007aff; }
+:is([role="switch"], [role="checkbox"])[aria-checked="true"]:has(> canvas:not([width])) { background: var(--accent); }
 [role="checkbox"][aria-checked="true"]:has(> canvas:not([width]))::after { content: "✓"; color: white; }
 [role="switch"]:has(> canvas:not([width]))::after {
   content: ""; position: absolute; inset: 2px auto 2px 2px; aspect-ratio: 1; border-radius: 50%; background: white;

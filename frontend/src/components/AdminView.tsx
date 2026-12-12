@@ -1,7 +1,9 @@
-import { GlassButton, GlassCard } from "./glass";
+import { GlassButton } from "./glass";
+import { InitialAvatar } from "./AuthRoom";
+import { IconButton } from "./IconButton";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronLeft, ChevronRight, CircleUserRound, DoorOpen, KeyRound, Trash2, UserCog, UsersRound, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleUserRound, DoorOpen, KeyRound, ShieldMinus, ShieldPlus, Trash2, UsersRound, X } from "lucide-react";
 import { api } from "../lib/api";
 import type { Room, UserPublic } from "../types";
 import { ConfirmDialog, SegmentedTabs } from "./common";
@@ -16,9 +18,9 @@ function Pagination({ label, page, pageCount, onChange }: { label: string; page:
   if (pageCount <= 1) return null;
   return (
     <nav className="adminPagination" aria-label={`${label}分页`}>
-      <GlassButton className="smallButton" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft />上一页</GlassButton>
+      <IconButton label="上一页" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft /></IconButton>
       <span>{page} / {pageCount}</span>
-      <GlassButton className="smallButton" disabled={page >= pageCount} onClick={() => onChange(page + 1)}>下一页<ChevronRight /></GlassButton>
+      <IconButton label="下一页" disabled={page >= pageCount} onClick={() => onChange(page + 1)}><ChevronRight /></IconButton>
     </nav>
   );
 }
@@ -28,7 +30,7 @@ export function AdminView({ token, onExit }: { token: string; onExit: () => void
   const [activeSection, setActiveSection] = useState<AdminSection>("users");
   const [userPage, setUserPage] = useState(1);
   const [roomPage, setRoomPage] = useState(1);
-  const [busyUserId, setBusyUserId] = useState<number | null>(null);
+  const [roleTarget, setRoleTarget] = useState<AdminUser | null>(null);
   const [destructiveBusy, setDestructiveBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [resetPasswordTarget, setResetPasswordTarget] = useState<AdminUser | null>(null);
@@ -47,17 +49,12 @@ export function AdminView({ token, onExit }: { token: string; onExit: () => void
   const visibleUsers = users.slice((visibleUserPage - 1) * USERS_PER_PAGE, visibleUserPage * USERS_PER_PAGE);
   const visibleRooms = rooms.slice((visibleRoomPage - 1) * ROOMS_PER_PAGE, visibleRoomPage * ROOMS_PER_PAGE);
 
-  async function toggleAdmin(user: UserPublic) {
-    setBusyUserId(user.id);
+  async function toggleAdmin() {
+    if (!roleTarget) return;
     setNotice("");
-    try {
-      await api(`/api/admin/users/${user.id}`, { method: "PATCH", token, json: { is_admin: !user.is_admin } });
-      await queryClient.invalidateQueries({ queryKey: ["admin-users", token] });
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "管理员权限更新失败");
-    } finally {
-      setBusyUserId(null);
-    }
+    await api(`/api/admin/users/${roleTarget.id}`, { method: "PATCH", token, json: { is_admin: !roleTarget.is_admin } });
+    await queryClient.invalidateQueries({ queryKey: ["admin-users", token] });
+    setRoleTarget(null);
   }
 
   async function resetPassword() {
@@ -120,10 +117,10 @@ export function AdminView({ token, onExit }: { token: string; onExit: () => void
 
   return (
     <main className="adminScene">
-      <section className="glassPanel adminPanel">
-        <div className="sectionToolbar">
+      <section className="adminPanel">
+        <div className="adminHeader">
+          <GlassButton className="iconButton" title="返回点歌" aria-label="返回点歌" onClick={onExit}><ChevronLeft /></GlassButton>
           <h1>管理后台</h1>
-          <GlassButton className="glassButton" onClick={onExit}><ArrowLeft />返回点歌</GlassButton>
         </div>
         {notice && <p className="hintText" role="status">{notice}</p>}
         <SegmentedTabs
@@ -138,40 +135,43 @@ export function AdminView({ token, onExit }: { token: string; onExit: () => void
         />
         {activeSection === "users" && (
           <section className="adminSection" aria-label="用户管理">
-            <h2>用户</h2>
-            <div className="adminList">
+            {usersQuery.error && <p className="actionError" role="alert">无法加载用户列表</p>}
+            <div className="adminList glassPanel">
               {visibleUsers.map((user) => {
                 const isSelf = meQuery.data?.id === user.id;
                 return (
-                  <GlassCard tint={0.45} className="adminRow userAdminRow" key={user.id}>
-                    <span className="adminPrimaryText">{user.username}</span>
-                    <span className="adminMeta">{user.is_admin ? "管理员" : "用户"}</span>
+                  <div className="adminRow userAdminRow" key={user.id}>
+                    <div className="adminIdentity">
+                      <InitialAvatar name={user.username} />
+                      <div>
+                        <strong className="adminPrimaryText">{user.username}</strong>
+                        <span className="adminMeta">{user.is_admin ? "管理员" : "用户"}</span>
+                      </div>
+                    </div>
                     <div className="adminActions">
-                      <GlassButton
-                        className={`smallButton ${user.is_admin ? "active" : ""}`}
-                        disabled={busyUserId === user.id || (isSelf && user.is_admin)}
-                        onClick={() => toggleAdmin(user)}
+                      <IconButton
+                        label={user.is_admin ? "撤销管理员权限" : "设为管理员"}
+                        item={user.username}
+                        disabled={isSelf && user.is_admin}
+                        onClick={() => setRoleTarget(user)}
                       >
-                        <UserCog />{user.is_admin ? "取消管理员" : "设为管理员"}
-                      </GlassButton>
-                      <GlassButton
-                        className="smallButton"
-                        disabled={busyUserId === user.id}
-                        onClick={() => setResetPasswordTarget(user)}
-                      >
-                        <KeyRound />重置密码
-                      </GlassButton>
-                      <GlassButton
-                        className="iconButton dangerIconButton"
-                        aria-label={`删除用户 ${user.username}`}
+                        {user.is_admin ? <ShieldMinus /> : <ShieldPlus />}
+                      </IconButton>
+                      <IconButton label="重置密码" item={user.username} onClick={() => setResetPasswordTarget(user)}>
+                        <KeyRound />
+                      </IconButton>
+                      <IconButton
+                        className="dangerIconButton"
+                        label="删除用户"
+                        item={user.username}
                         disabled={isSelf}
                         title={isSelf ? "不能删除自己" : "删除用户"}
                         onClick={() => setDeleteUserTarget(user)}
                       >
                         <Trash2 />
-                      </GlassButton>
+                      </IconButton>
                     </div>
-                  </GlassCard>
+                  </div>
                 );
               })}
             </div>
@@ -180,44 +180,58 @@ export function AdminView({ token, onExit }: { token: string; onExit: () => void
         )}
         {activeSection === "rooms" && (
           <section className="adminSection" aria-label="房间管理">
-            <h2>房间</h2>
-            <div className="adminList">
+            {roomsQuery.error && <p className="actionError" role="alert">无法加载房间列表</p>}
+            {roomsQuery.isSuccess && !rooms.length && <p className="hintText">暂无房间</p>}
+            <div className="adminList glassPanel">
               {visibleRooms.map((room) => (
-                <GlassCard tint={0.45} className="adminRow adminRoomRow" key={room.id}>
+                <div className="adminRow adminRoomRow" key={room.id}>
                   <div className="adminRoomInfo">
                     <strong>{room.name}</strong>
                     <span>创建者 {room.created_by} · {(room.members || []).length} 人</span>
                   </div>
                   <div className="adminMemberChips">
                     {(room.members || []).map((member) => (
-                      <GlassButton
+                      <button
                         className="memberChip"
                         key={member.id}
+                        aria-label={`将 ${member.username} 踢出 ${room.name}`}
                         title={`将 ${member.username} 踢出 ${room.name}`}
                         onClick={() => setRemoveMemberTarget({ room, member })}
                       >
                         <CircleUserRound />
                         <span>{member.username}</span>
                         <X />
-                      </GlassButton>
+                      </button>
                     ))}
                     {!(room.members || []).length && <span className="hintText">暂无成员</span>}
                   </div>
-                  <GlassButton
-                    className="iconButton dangerIconButton"
-                    aria-label={`删除房间 ${room.name}`}
-                    title="删除房间"
+                  <IconButton
+                    className="dangerIconButton"
+                    label="删除房间"
+                    item={room.name}
                     onClick={() => setDeleteRoomTarget(room)}
                   >
                     <Trash2 />
-                  </GlassButton>
-                </GlassCard>
+                  </IconButton>
+                </div>
               ))}
             </div>
             <Pagination label="房间列表" page={visibleRoomPage} pageCount={roomPageCount} onChange={setRoomPage} />
           </section>
         )}
       </section>
+      {roleTarget && (
+        <ConfirmDialog
+          title={roleTarget.is_admin ? "撤销管理员权限" : "设为管理员"}
+          message={roleTarget.is_admin
+            ? `「${roleTarget.username}」将失去管理用户和房间的权限。`
+            : `「${roleTarget.username}」将可以管理用户和房间，包括重置密码、删除用户和房间。`}
+          confirmText={roleTarget.is_admin ? "撤销权限" : "设为管理员"}
+          destructive={roleTarget.is_admin}
+          onCancel={() => setRoleTarget(null)}
+          onConfirm={toggleAdmin}
+        />
+      )}
       {resetPasswordTarget && (
         <ConfirmDialog
           title="重置密码"

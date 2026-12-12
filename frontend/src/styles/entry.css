@@ -1,0 +1,238 @@
+.authScene {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  background:
+    radial-gradient(ellipse at 72% 14%, #e1fccc, transparent 44%),
+    radial-gradient(ellipse at 10% 12%, #97e9fb, transparent 56%),
+    linear-gradient(140deg, #b9e7ff, #e1f4ff 45%, #a8c3f7);
+}
+
+.soundscape {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.musicMark {
+  display: inline-grid;
+  flex: none;
+  width: 80px;
+  aspect-ratio: 1;
+  overflow: clip;
+  border-radius: 26%;
+  background:
+    radial-gradient(ellipse at 17% 8%, #69eafb, transparent 66%),
+    linear-gradient(150deg, #1cbeff, #0163eb 66%, #4544e6);
+  box-shadow:
+    inset 0 1px 2px rgb(255 255 255 / 85%),
+    inset 0 -1px 2px rgb(0 46 177 / 30%),
+    0 8px 20px rgb(22 104 222 / 22%);
+}
+
+.musicMark svg { width: 100%; height: 100%; }
+.musicMark svg g { filter: drop-shadow(0 1px 1px rgb(20 68 162 / 18%)); }
+
+.signInForm {
+  margin: auto;
+  flex: none;
+  width: min(100%, 394px);
+  text-align: center;
+  border-radius: 40px;
+  padding: 40px clamp(20px, 6vw, 34px) 22px;
+  border: 1px solid var(--hairline);
+  background: linear-gradient(150deg, var(--surface-panel), var(--surface));
+  box-shadow:
+    0 24px 70px rgb(34 79 142 / 13%),
+    inset 0 1px 2px rgb(255 255 255 / 70%);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+
+.signInForm header { display: grid; justify-items: center; gap: 12px; margin-bottom: 30px; }
+.signInForm h1, .roomBrand { font-size: 32px; font-weight: 680; line-height: 1.14; letter-spacing: -.045em; }
+
+.signInFields {
+  border-radius: 19px;
+  background: var(--surface-panel);
+  box-shadow: inset 0 0 0 1px rgb(22 48 86 / 6%);
+}
+
+.signInFields label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  position: relative;
+  padding-inline: 18px;
+  color: var(--muted);
+  cursor: text;
+  border-radius: 19px 19px 0 0;
+}
+
+.signInFields label + label { border-radius: 0 0 19px 19px; }
+.signInFields label + label::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 48px 0;
+  height: 1px;
+  background: var(--hairline-dark);
+}
+
+.signInFields:focus-within {
+  box-shadow: 0 0 0 1.5px rgb(48 114 198 / 52%), 0 0 0 4px rgb(48 114 198 / 6%);
+}
+.signInFields label:focus-within { color: var(--accent); }
+.signInFields input { min-width: 0; flex: 1; font-size: 16px; color: var(--text); outline: none; }
+.signInFields input::placeholder { color: #69778b; }
+.signInActions { display: grid; gap: 8px; margin-top: 24px; }
+.signInActions button { min-height: 44px; font-size: 16px; }
+.signInActions button[type="button"] { justify-self: center; padding-inline: 18px; color: var(--accent); font-size: 15px; font-weight: 550; }
+.signInActions button[type="button"]:hover { text-decoration: underline; text-underline-offset: 4px; }
+.signInForm .hintText { margin-top: 14px; }
+
+@media (prefers-contrast: more) {
+  .signInFields:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+}
+
+.roomScene > * { width: min(100%, 1080px); margin-inline: auto; }
+.roomHeader, .roomToolbar, .roomBrand, .roomHeaderActions, .accountButton, .roomTileHeading, .roomMembers {
+  display: flex;
+  align-items: center;
+}
+
+.roomHeader, .roomToolbar, .roomTileHeading { justify-content: space-between; gap: 12px; }
+.roomBrand { font-size: 22px; gap: 10px; }
+.roomBrand .musicMark { width: 40px; box-shadow: inset 0 1px 1px white, 0 3px 8px rgb(22 104 222 / 15%); }
+.roomHeaderActions { gap: 4px; }
+.roomHeaderActions .iconButton svg { width: 20px; height: 20px; }
+.accountButton {
+  min-height: 44px;
+  gap: 8px;
+  margin-left: 6px;
+  padding: 4px 14px 4px 5px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.accountButton > span:nth-child(2) {
+  max-width: 11em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.accountButton:hover, .accountButton[aria-expanded=true] { background: var(--surface-panel); }
+.roomToolbar { margin-block: clamp(32px, 7vh, 70px) 24px; }
+.roomToolbar h1, .adminPanel h1 { font-size: clamp(30px, 3.5vw, 38px); font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.roomComposer { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 10px; width: min(350px,100%); }
+.createRoomButton { width: 44px; height: 44px; padding: 0; }
+.createRoomButton svg { width: 21px; height: 21px; stroke-width: 2.3; }
+.roomGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(285px,100%), 1fr)); gap: 22px; }
+.roomGrid .emptyState { grid-column: 1 / -1; min-height: min(54vh, 490px); }
+.roomTile {
+  padding: 0;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 24px;
+  text-align: left;
+  overflow: clip;
+  transition: scale .18s, box-shadow .2s, background-color .2s;
+}
+
+.roomTileCover {
+  display: grid;
+  width: 100%;
+  height: clamp(140px, 15.5vw, 190px);
+  position: relative;
+  place-items: center;
+  overflow: clip;
+  --tint: #4454c6;
+  --glow: #7ad5ff;
+  background: linear-gradient(135deg, var(--glow), var(--tint));
+}
+
+.roomTileCover.art1 { --tint: #4661ba; --glow: #c0b1ff; }
+.roomTileCover.art2 { --tint: #167490; --glow: #abefca; }
+.roomTileCover.art3 { --tint: #a34a80; --glow: #ffc596; }
+.roomTileCover.art4 { --tint: #503973; --glow: #f8a8b8; }
+.roomTileCover img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+
+.vinyl {
+  position: absolute;
+  top: 10%;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, white 3%, var(--glow) 4%, var(--tint) 33%, transparent 34%),
+    repeating-radial-gradient(rgb(255 255 255 / 10%) 0 1px, transparent 1px 3px),
+    conic-gradient(from 28deg, #222333, #636e8c 20%, #161625 32%, #222333 50%, #636e8c 70%, #161625 82%, #222333);
+  box-shadow: -8px 10px 24px rgb(0 0 0 / 20%), inset 0 2px 1px rgb(255 255 255 / 40%);
+}
+
+.roomPlaybackState {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 5px 10px;
+  background: rgb(15 19 33 / 68%);
+  border-radius: 99px;
+  color: white;
+  font-size: 12px;
+  font-weight: 550;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.roomPlaybackState svg { width: 15px; height: 15px; }
+.roomTileBody { display: grid; gap: 3px; padding: 16px 18px; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.roomTileHeading strong, .roomNowPlaying { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roomTileHeading strong { font-size: 19px; font-weight: 650; }
+.roomIndex, .roomMembers, .roomNowPlaying { color: var(--muted); font-size: 14px; }
+.roomIndex { font-size: 12px; }
+.roomMembers { margin-top: 11px; gap: 7px; font-size: 13px; min-height: 28px; }
+.roomMembers .avatarStack:empty { display: none; }
+.roomMembers svg { margin-left: auto; }
+.roomTile:enabled:active { scale: .98; opacity: .96; }
+
+@media (hover: hover) {
+  .roomTile:enabled:hover {
+    background-color: rgb(255 255 255 / 80%);
+    box-shadow: 0 14px 36px rgb(39 65 100 / 15%);
+  }
+  .roomHeaderActions .iconButton:hover { background-color: var(--surface); }
+}
+
+@media (max-width: 700px) {
+  .accountButton > :not(.initialAvatar) { display: none; }
+  .accountButton { padding: 4px; margin: 0; }
+  .roomToolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-block: 28px 20px; }
+  .roomComposer { width: 100%; }
+  .roomTileCover { height: clamp(128px, 38vw, 194px); }
+  .roomGrid { gap: 16px; }
+}
+
+@media (max-width: 390px) {
+  .roomBrand { font-size: 19px; gap: 7px; }
+  .roomBrand .musicMark { width: 32px; }
+  .roomHeaderActions { gap: 0; }
+  .roomHeader { gap: 4px; }
+}
+
+@media (max-height: 570px) {
+  .signInForm { padding-block: 20px 12px; }
+  .signInForm header { gap: 6px; margin-bottom: 18px; }
+  .signInForm .musicMark { width: 56px; }
+  .signInForm h1 { font-size: 26px; }
+  .signInActions { margin-top: 16px; }
+}

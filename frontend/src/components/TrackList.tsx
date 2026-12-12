@@ -1,13 +1,14 @@
-import { GlassButton, Checkbox, GlassCard, GlassInput } from "./glass";
+import { GlassButton, Checkbox, GlassInput } from "./glass";
 import { useEffect, useMemo, useState } from "react";
-import { BadgePlus, Check, Heart, ListMusic, Plus } from "lucide-react";
+import { Check, ChevronDown, Heart, Plus } from "lucide-react";
+import { IconButton } from "./IconButton";
 import { api } from "../lib/api";
 import { UnavailableTrackActions, unavailableTrackFromError } from "./TrackAvailability";
 import { trackKey, trackPayload } from "../lib/track";
 import type { Playlist, Track } from "../types";
 import { CardDialog, EmptyState, TrackCover } from "./common";
 import { BilibiliCollectionActions } from "./BilibiliCollectionActions";
-import { formatTime } from "../lib/time";
+import { TrackDetails, TrackSummary } from "./TrackDetails";
 
 export interface PlaylistMembership {
   item_id: number;
@@ -17,6 +18,7 @@ export interface PlaylistMembership {
 
 export function TrackList({
   items,
+  ranked = false,
   token,
   roomId,
   playlists,
@@ -26,7 +28,8 @@ export function TrackList({
   expandBilibiliParts = false,
   prioritizePlaylistMatches = false,
 }: {
-  items: Array<{ track: Track; meta?: string }>;
+  items: Array<{ track: Track; order_count?: number; partNumber?: number }>;
+  ranked?: boolean;
   token: string;
   roomId: number;
   playlists: Playlist[];
@@ -48,14 +51,20 @@ export function TrackList({
       .map(({ item }) => item);
   }, [items, playlistMap, prioritizePlaylistMatches]);
 
-  if (!visibleItems.length) return <EmptyState title="暂无内容" />;
+  if (!visibleItems.length) {
+    return ranked
+      ? <EmptyState title="还没有热门歌曲" meta="点过的歌会按点播次数排序。" />
+      : <EmptyState title="歌单里还没有歌" meta="点按歌曲旁的爱心即可收藏。" />;
+  }
   return (
-    <div className="songList">
-      {visibleItems.map(({ track, meta }) => (
+    <div className={ranked ? "songList ranked" : "songList"}>
+      {visibleItems.map(({ track, order_count, partNumber }, index) => (
         <TrackRow
           key={trackKey(track)}
           track={track}
-          meta={meta}
+          rank={ranked ? index + 1 : undefined}
+          orderCount={order_count}
+          partNumber={partNumber}
           token={token}
           roomId={roomId}
           playlists={playlists}
@@ -79,7 +88,9 @@ function isTrackInPlaylist(track: Track, playlistMap: Record<string, PlaylistMem
 
 function TrackRow({
   track: initialTrack,
-  meta,
+  rank,
+  orderCount,
+  partNumber,
   token,
   roomId,
   playlists,
@@ -92,7 +103,9 @@ function TrackRow({
   prioritizePlaylistMatches,
 }: {
   track: Track;
-  meta?: string;
+  rank?: number;
+  orderCount?: number;
+  partNumber?: number;
   token: string;
   roomId: number;
   playlists: Playlist[];
@@ -116,39 +129,32 @@ function TrackRow({
   const expandable = expandBilibiliParts && parts.length > 0;
   return (
     <>
-      <GlassCard tint={0.45} role="article" className={`songRow ${expandable ? "songRowExpandable" : ""} ${unavailable ? "songRowUnavailable" : ""}`}>
+      <article className={`songRow ${unavailable ? "songRowUnavailable" : ""}`}>
+        {rank != null && <span className="songRank">{rank}</span>}
         <TrackCover track={track} />
-        <div className="songInfo">
-          <strong>{track.title}</strong>
-          <span>{meta || `${track.source} · ${track.artist || "-"}`}</span>
-          {unavailable && <span className="unavailableLabel">已失效 · {track.unavailable_reason || "无法播放"}</span>}
-        </div>
+        <TrackSummary track={track} partNumber={partNumber} partCount={expandable ? parts.length : undefined} orderCount={orderCount} />
         <div className="rowActions">
           {expandable ? (
             <>
-              <GlassButton
-                className={`smallButton ${expanded ? "active" : ""}`}
-                aria-expanded={expanded}
-                onClick={() => setExpanded((value) => !value)}
-              >
-                <ListMusic />{expanded ? "收起" : "展开"}
-              </GlassButton>
               {expanded && (
-                <BilibiliCollectionActions
-                  track={track}
-                  parts={parts}
-                  token={token}
-                  roomId={roomId}
-                  playlists={playlists}
-                  onChanged={onChanged}
-                />
+                <BilibiliCollectionActions track={track} parts={parts} token={token} roomId={roomId}
+                  playlists={playlists} onChanged={onChanged} />
               )}
+              <IconButton label={expanded ? "收起合集" : "展开合集"} item={track.title}
+                className="expandParts" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
+                <ChevronDown />
+              </IconButton>
             </>
+          ) : unavailable ? (
+            <UnavailableTrackActions track={track} token={token} onChanged={onChanged} />
           ) : (
             <>
-              <GlassButton
-                className={`smallButton ${queued ? "active" : ""}`}
-                disabled={busy !== null || unavailable}
+              <IconButton
+                label={busy === "queue" ? "点歌中" : queued ? "已点" : "点歌"}
+                item={track.title}
+                className={queued ? "orderAction queued" : "orderAction"}
+                busy={busy === "queue"}
+                disabled={queued || busy !== null}
                 onClick={async () => {
                   setBusy("queue");
                   setQueueError("");
@@ -164,9 +170,9 @@ function TrackRow({
                   }
                 }}
               >
-                <BadgePlus />{unavailable ? "已失效" : busy === "queue" ? "点歌中…" : queued ? "已点" : "点歌"}
-              </GlassButton>
-              {unavailable ? <UnavailableTrackActions track={track} token={token} onChanged={onChanged} /> : <PlaylistQuickButton
+                {queued ? <Check /> : <Plus />}
+              </IconButton>
+              <PlaylistQuickButton
                 track={track}
                 token={token}
                 playlists={playlists}
@@ -175,18 +181,18 @@ function TrackRow({
                 busy={busy === "playlist"}
                 setBusy={(value) => setBusy(value ? "playlist" : null)}
                 onChanged={onChanged}
-              />}
+              />
             </>
           )}
         </div>
-      </GlassCard>
+      </article>
       {queueError && <p className="actionError rowActionError" role="alert">{queueError}</p>}
       {expandable && expanded && (
-        <GlassCard tint={0.45} className="songPartsCard" role="region" aria-label={`${track.title} 分P`}>
+        <section className="songPartsCard" aria-label={`${track.title} 分P`}>
           <TrackList
             items={parts.map((part, index) => ({
               track: part,
-              meta: `P${part.part_number ?? index + 1} · ${part.artist || "未知歌手"}${part.duration_ms ? ` · ${formatTime(part.duration_ms)}` : ""}`,
+              partNumber: part.part_number ?? index + 1,
             }))}
             token={token}
             roomId={roomId}
@@ -196,7 +202,7 @@ function TrackRow({
             onChanged={onChanged}
             prioritizePlaylistMatches={prioritizePlaylistMatches}
           />
-        </GlassCard>
+        </section>
       )}
     </>
   );
@@ -224,9 +230,18 @@ function PlaylistQuickButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <GlassButton className={`smallButton ${playlisted ? "active" : ""}`} disabled={busy} onClick={() => setOpen(true)}>
-        <Heart />{playlisted ? "已收藏" : "入歌单"}
-      </GlassButton>
+      <IconButton
+        className="favoriteAction"
+        label={playlisted ? "已收藏，编辑歌单" : "收藏到歌单"}
+        item={track.title}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-favorite={playlisted}
+        disabled={busy}
+        onClick={() => setOpen(true)}
+      >
+        <Heart aria-hidden="true" fill={playlisted ? "currentColor" : "none"} />
+      </IconButton>
       {open && (
         <PlaylistPickerCard
           track={track}
@@ -265,6 +280,7 @@ function PlaylistPickerCard({
   const [localPlaylists, setLocalPlaylists] = useState(playlists);
   const [checkedIds, setCheckedIds] = useState(() => new Set(memberships.map((item) => item.playlist_id)));
   const [newName, setNewName] = useState("");
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const membershipByPlaylist = useMemo(
     () => new Map(memberships.map((item) => [item.playlist_id, item])),
@@ -274,6 +290,7 @@ function PlaylistPickerCard({
   async function createPlaylist() {
     const name = newName.trim();
     if (!name) return;
+    setCreating(true);
     setError("");
     setBusy(true);
     try {
@@ -289,6 +306,7 @@ function PlaylistPickerCard({
     } catch (err) {
       setError(err instanceof Error ? err.message : "创建歌单失败");
     } finally {
+      setCreating(false);
       setBusy(false);
     }
   }
@@ -318,22 +336,22 @@ function PlaylistPickerCard({
 
   return (
     <CardDialog title="收藏到歌单" onClose={onClose} busy={busy}>
-      <GlassCard tint={0.45} className="pickerTrack">
+      <div className="pickerTrack">
         <TrackCover track={track} />
-        <div className="songInfo">
-          <strong>{track.title}</strong>
-          <span>{track.artist || "-"} · {track.source}</span>
-        </div>
-      </GlassCard>
+        <TrackDetails track={track} />
+      </div>
       <form className="inlineCreate dialogCreate" onSubmit={(event) => { event.preventDefault(); createPlaylist(); }}>
         <label className="fieldLabel growField"><span>新歌单名称</span><GlassInput clearable={false} className="w-full songField" value={newName} onValueChange={setNewName} placeholder="例如：通勤" /></label>
-        <GlassButton type="submit" className="smallButton" disabled={busy || !newName.trim()}><Plus />创建</GlassButton>
+        <IconButton type="submit" className="orderAction" label="新建歌单" busy={creating}
+          disabled={busy || !newName.trim()}><Plus /></IconButton>
       </form>
       {localPlaylists.length ? (
         <div className="playlistPickerList">
           {localPlaylists.map((playlist) => (
             <div className="checkRow" key={playlist.id}>
               <Checkbox
+                disabled={busy}
+                shape="circle"
                 label={playlist.name}
                 checked={checkedIds.has(playlist.id)}
                 onChange={(checked) => {
@@ -352,11 +370,11 @@ function PlaylistPickerCard({
       ) : (
         <EmptyState title="暂无歌单" meta="创建一个歌单后再保存。" />
       )}
-      {error && <p className="hintText">{error}</p>}
+      {error && <p className="actionError" role="alert">{error}</p>}
       <div className="dialogActions">
-        <GlassButton className="glassButton" onClick={onClose} disabled={busy}>取消</GlassButton>
-        <GlassButton material="tinted" className="primaryButton bg-[#007AFF] text-white" onClick={saveMemberships} disabled={busy}>
-          <Check />{busy ? "保存中" : "保存"}
+        <button type="button" className="glassButton" onClick={onClose} disabled={busy}>取消</button>
+        <GlassButton material="tinted" className="primaryButton" onClick={saveMemberships} disabled={busy}>
+          <Check />{busy && !creating ? "保存中" : "保存"}
         </GlassButton>
       </div>
     </CardDialog>
